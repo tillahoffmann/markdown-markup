@@ -58,7 +58,7 @@ function pushHtml(state: InlineState, html: string): void {
 function anchorHtml(md: MarkdownIt, span: string, comment: string): string {
   return (
     `<span class="mm-mark">` +
-    `<span class="mm-anchor"><span class="mm-dot">●</span>${md.utils.escapeHtml(span)}</span>` +
+    `<span class="mm-anchor"><span class="mm-dot">●</span>${renderInline(md, span)}</span>` +
     tipHtml(md, comment) +
     `</span>`
   );
@@ -70,7 +70,8 @@ function pointHtml(md: MarkdownIt, comment: string): string {
 
 /**
  * Hover tooltip for a thread: one row per message, each with the author's name
- * (bold) and their text — so different people land on different lines.
+ * (bold) and their text — so different people land on different lines. The note
+ * text is markdown-processed (bold, code, links); the author is kept as plain text.
  */
 function tipHtml(md: MarkdownIt, comment: string): string {
   const { author, body, replies } = splitComment(comment);
@@ -80,11 +81,16 @@ function tipHtml(md: MarkdownIt, comment: string): string {
       (s) =>
         `<span class="mm-row">` +
         `<span class="mm-who">${md.utils.escapeHtml(s.author || "unknown")}:</span>` +
-        `${md.utils.escapeHtml(s.text)}` +
+        `${renderInline(md, s.text)}` +
         `</span>`,
     )
     .join("");
   return `<span class="mm-tip">${rows}</span>`;
+}
+
+/** Render a fragment as inline markdown (bold/italic/code/links), no block wrapper. */
+function renderInline(md: MarkdownIt, text: string): string {
+  return md.renderInline(text);
 }
 
 // Minimal structural types for the bits of markdown-it we touch (it is provided by
@@ -98,5 +104,6 @@ type InlineState = {
 type InlineRule = (state: InlineState, silent: boolean) => boolean;
 type MarkdownIt = {
   utils: { escapeHtml(s: string): string };
+  renderInline(src: string): string;
   inline: { ruler: { before(beforeName: string, name: string, rule: InlineRule): void } };
 };
