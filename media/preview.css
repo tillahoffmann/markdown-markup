@@ -16,15 +16,18 @@
   padding: 0 2px 0 0.85em;
 }
 
-/* Comment indicator drawn out of the text flow, so word-wrap can never strand it;
-   vertically centered on the line (the highlight hue at full opacity). */
+/* Comment indicator drawn out of the text flow, so word-wrap can never strand it.
+   Stretch the box to the line (top/bottom:0) and center the glyph with flex —
+   more reliable than a percentage top against an inline containing block. */
 .mm-anchor::before {
   content: "\25CF";
   position: absolute;
   left: 0.12em;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #ffe440;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  color: #00aaff; /* TEMP: diagnostic blue this round */
   font-size: 0.65em;
 }
 
