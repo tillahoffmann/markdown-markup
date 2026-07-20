@@ -72,7 +72,7 @@ it to `"file"` if you'd prefer it to reveal itself whenever the open file has co
 ## Markdown preview
 
 Marks render in VS Code's built-in Markdown preview (read-only): anchored spans are
-highlighted (with a small ● marker), the raw `{== >> <<}` syntax is hidden, and hovering
+highlighted (with a colored left-edge bar), the raw `{== >> <<}` syntax is hidden, and hovering
 a mark shows the thread — one message per line, author names bold. The highlighted span
 and the note text are markdown-processed, so `**bold**`/`` `code` ``/links render.
 

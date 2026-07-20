@@ -6,29 +6,16 @@
   cursor: help;
 }
 
-/* Same highlight color as the editor: the contributed markdownMarkup.anchorBackground
-   (exposed to the webview as a --vscode-* variable), falling back to its literal.
-   Left padding reserves room for the absolutely-positioned dot. */
+/* Highlight uses the same color as the editor (the contributed
+   markdownMarkup.anchorBackground, exposed to the webview as a --vscode-* variable,
+   with the literal as fallback). A solid-hue left-edge bar marks the comment: an
+   inline border renders once at the start of the span and spans the line height,
+   so it never wraps off and is always aligned — unlike a positioned dot. */
 .mm-anchor {
-  position: relative;
   background-color: var(--vscode-markdownMarkup-anchorBackground, #ffe4404d);
   border-radius: 2px;
-  padding: 0 2px 0 0.85em;
-}
-
-/* Comment indicator drawn out of the text flow, so word-wrap can never strand it.
-   Stretch the box to the line (top/bottom:0) and center the glyph with flex —
-   more reliable than a percentage top against an inline containing block. */
-.mm-anchor::before {
-  content: "\25CF";
-  position: absolute;
-  left: 0.12em;
-  top: 0;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  color: #00aaff; /* TEMP: diagnostic blue this round */
-  font-size: 0.65em;
+  border-left: 0.2em solid #ffe440;
+  padding: 0 3px;
 }
 
 /* No opacity here: opacity < 1 forms a stacking context that would trap .mm-tip
