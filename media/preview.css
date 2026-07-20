@@ -16,12 +16,15 @@
   padding: 0 2px 0 0.85em;
 }
 
-/* Comment indicator drawn out of the text flow, so word-wrap can never strand it. */
+/* Comment indicator drawn out of the text flow, so word-wrap can never strand it;
+   vertically centered on the line (the highlight hue at full opacity). */
 .mm-anchor::before {
   content: "\25CF";
   position: absolute;
   left: 0.12em;
-  color: #00e000; /* TEMP: diagnostic green this round */
+  top: 50%;
+  transform: translateY(-50%);
+  color: #ffe440;
   font-size: 0.65em;
 }
 
