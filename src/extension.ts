@@ -234,6 +234,31 @@ function commentOnSelection(): void {
     const pos = document.positionAt(at);
     comments.startNewThread(document.uri, new vscode.Range(pos, pos));
   }
+  void focusNewCommentBox();
+}
+
+/**
+ * Move focus into the just-opened comment editor. Programmatically created threads
+ * don't reliably auto-focus, so drive VS Code's "Focus Comment on Current Line"
+ * command (added in 1.94; our thread is on the cursor line). The id is discovered
+ * at runtime to avoid guessing; falls back to next-thread navigation.
+ */
+async function focusNewCommentBox(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 30)); // let the thread render
+  const all = await vscode.commands.getCommands(true);
+  const focusCmd =
+    all.find((c) => /focusComment.*CurrentLine/i.test(c)) ?? all.find((c) => /focusComment/i.test(c));
+  for (const cmd of [focusCmd, "editor.action.nextCommentThreadAction"]) {
+    if (!cmd) {
+      continue;
+    }
+    try {
+      await vscode.commands.executeCommand(cmd);
+      return;
+    } catch {
+      /* try the next candidate */
+    }
+  }
 }
 
 /**

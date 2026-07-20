@@ -102,16 +102,7 @@ export class MarkupComments implements vscode.Disposable {
   startNewThread(uri: vscode.Uri, range: vscode.Range): void {
     const thread = this.controller.createCommentThread(uri, range, []);
     thread.canReply = true;
-    // VS Code focuses the reply editor on a Collapsed -> Expanded *transition*
-    // (vscode PR #223924). Creating it already-expanded skips the transition and
-    // leaves focus in the editor, so expand on the next tick instead.
-    setTimeout(() => {
-      try {
-        thread.collapsibleState = vscode.CommentThreadCollapsibleState.Expanded;
-      } catch {
-        /* thread already disposed (e.g. submitted/cancelled) */
-      }
-    }, 0);
+    thread.collapsibleState = vscode.CommentThreadCollapsibleState.Expanded;
   }
 
   /** Drop all threads belonging to a document (e.g. when it closes). */
