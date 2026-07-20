@@ -55,15 +55,12 @@ function pushHtml(state: InlineState, html: string): void {
   token.content = html;
 }
 
-// U+2060 WORD JOINER: a zero-width "no line break here" between the dot and the
-// text, so word-wrap can't strand the dot on its own line. Not whitespace, so the
-// preview's HTML sanitizer won't turn it into a breakable space (unlike &nbsp;).
-const WORD_JOINER = "⁠";
-
 function anchorHtml(md: MarkdownIt, span: string, comment: string): string {
+  // The dot is drawn by CSS (.mm-anchor::before, absolutely positioned) so it is
+  // out of the text flow and word-wrap can never strand it on its own line.
   return (
     `<span class="mm-mark">` +
-    `<span class="mm-anchor"><span class="mm-dot">●</span>${WORD_JOINER}${renderInline(md, span)}</span>` +
+    `<span class="mm-anchor">${renderInline(md, span)}</span>` +
     tipHtml(md, comment) +
     `</span>`
   );

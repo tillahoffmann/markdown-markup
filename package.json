@@ -2,7 +2,7 @@
   "name": "markdown-markup",
   "displayName": "Markdown Markup",
   "description": "Leave threaded comments on Markdown through VS Code's native Comments UI, stored inline in the file as CriticMarkup an agent can read.",
-  "version": "0.1.26",
+  "version": "0.1.27",
   "license": "MIT",
   "publisher": "local",
   "private": true,

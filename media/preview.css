@@ -7,20 +7,22 @@
 }
 
 /* Same highlight color as the editor: the contributed markdownMarkup.anchorBackground
-   (exposed to the webview as a --vscode-* variable), falling back to its literal. */
+   (exposed to the webview as a --vscode-* variable), falling back to its literal.
+   Left padding reserves room for the absolutely-positioned dot. */
 .mm-anchor {
+  position: relative;
   background-color: var(--vscode-markdownMarkup-anchorBackground, #ffe4404d);
   border-radius: 2px;
-  padding: 0 1px;
+  padding: 0 2px 0 0.85em;
 }
 
-/* Comment indicator. A WORD JOINER in the markup (see preview.ts) glues it to the
-   first word so word-wrap can't strand it; the gap here is a margin. */
-.mm-dot {
-  color: #ff0000; /* TEMP: diagnostic red — confirm the preview picks up new CSS */
-  font-size: 0.7em;
-  vertical-align: middle;
-  margin-right: 3px;
+/* Comment indicator drawn out of the text flow, so word-wrap can never strand it. */
+.mm-anchor::before {
+  content: "\25CF";
+  position: absolute;
+  left: 0.12em;
+  color: #00e000; /* TEMP: diagnostic green this round */
+  font-size: 0.65em;
 }
 
 /* No opacity here: opacity < 1 forms a stacking context that would trap .mm-tip
