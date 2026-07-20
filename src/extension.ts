@@ -122,8 +122,7 @@ async function commentOnSelection(): Promise<void> {
       const span = document.getText(selection);
       edit.replace(document.uri, selection, buildAnchoredMark(span, id, author, text.trim()));
     } else {
-      const line = document.lineAt(selection.active.line);
-      edit.insert(document.uri, line.range.end, buildPointMark(id, author, text.trim()));
+      edit.insert(document.uri, selection.active, buildPointMark(id, author, text.trim()));
     }
   });
 }
