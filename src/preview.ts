@@ -58,8 +58,7 @@ function pushHtml(state: InlineState, html: string): void {
 function anchorHtml(md: MarkdownIt, span: string, comment: string): string {
   return (
     `<span class="mm-mark" data-mm-tip="${md.utils.escapeHtml(tipText(comment))}">` +
-    `<span class="mm-dot">●</span>` +
-    `<span class="mm-anchor">${md.utils.escapeHtml(span)}</span>` +
+    `<span class="mm-anchor"><span class="mm-dot">●</span>${md.utils.escapeHtml(span)}</span>` +
     `</span>`
   );
 }
