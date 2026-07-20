@@ -67,6 +67,14 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("markdown-markup.deleteComment", deleteComment),
     vscode.commands.registerCommand("markdown-markup.next", () => jump(1)),
     vscode.commands.registerCommand("markdown-markup.prev", () => jump(-1)),
+    vscode.commands.registerCommand("markdown-markup.debugCommentCommands", async () => {
+      const all = await vscode.commands.getCommands(true);
+      const list = all.filter((c) => /comment/i.test(c)).sort();
+      await vscode.env.clipboard.writeText(list.join("\n"));
+      void vscode.window.showInformationMessage(
+        `Markdown Markup: ${list.length} comment-related command ids copied to clipboard.`,
+      );
+    }),
 
     // Editor hover over a mark with clickable Reply/Edit/Resolve command links.
     vscode.commands.registerCommand("markdown-markup.replyFromHover", replyFromHover),
