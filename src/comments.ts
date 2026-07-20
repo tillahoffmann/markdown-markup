@@ -88,6 +88,7 @@ export class MarkupComments implements vscode.Disposable {
       if (key.startsWith(prefix) && !seen.has(key)) {
         thread.dispose();
         this.threads.delete(key);
+        this.editing.delete(key); // don't leak edit state for a mark that's gone
       }
     }
   }
@@ -99,6 +100,7 @@ export class MarkupComments implements vscode.Disposable {
       if (key.startsWith(prefix)) {
         thread.dispose();
         this.threads.delete(key);
+        this.editing.delete(key);
       }
     }
   }
@@ -130,6 +132,7 @@ export class MarkupComments implements vscode.Disposable {
       thread.dispose();
     }
     this.threads.clear();
+    this.editing.clear();
     this.controller.dispose();
   }
 }

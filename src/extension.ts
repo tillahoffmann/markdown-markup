@@ -8,6 +8,10 @@ import {
   buildReplySuffix,
   collectIds,
   generateId,
+  hasReplySeparator,
+  hasReservedMarkup,
+  parseMarks,
+  sanitizeAuthor,
   type Reply,
 } from "./format";
 import { parseDocument, type Mark } from "./parser";
@@ -45,13 +49,14 @@ export function activate(context: vscode.ExtensionContext) {
       key,
       setTimeout(() => {
         debouncers.delete(key);
-        comments.reconcile(document);
-        decorator.updateVisible();
+        void syncDocument(document);
       }, DEBOUNCE_MS),
     );
   };
 
   context.subscriptions.push(
+    // Clear any pending debounce timers on teardown.
+    { dispose: () => debouncers.forEach((t) => clearTimeout(t)) },
     vscode.commands.registerCommand("markdown-markup.comment", commentOnSelection),
     vscode.commands.registerCommand("markdown-markup.addComment", addComment),
     vscode.commands.registerCommand("markdown-markup.reply", reply),
@@ -70,15 +75,16 @@ export function activate(context: vscode.ExtensionContext) {
       scheduleReconcile(e.document);
     }),
     vscode.workspace.onDidOpenTextDocument((document) => {
-      comments.reconcile(document);
-      decorator.updateVisible();
+      void syncDocument(document);
     }),
     vscode.workspace.onDidCloseTextDocument((document) => {
+      clearTimeout(debouncers.get(document.uri.toString()));
+      debouncers.delete(document.uri.toString());
       comments.disposeForUri(document.uri);
     }),
     vscode.window.onDidChangeActiveTextEditor((editor) => {
       if (editor) {
-        comments.reconcile(editor.document);
+        void syncDocument(editor.document);
       }
       decorator.update(editor);
     }),
@@ -100,9 +106,37 @@ export function deactivate(): void {
 
 // --- Commands ---------------------------------------------------------------
 
+/** Warn and return true if the note text would break the grammar when written. */
+function rejectReservedNote(text: string): boolean {
+  if (hasReservedMarkup(text) || hasReplySeparator(text)) {
+    void vscode.window.showWarningMessage(
+      "Markdown Markup: a note can't contain review-mark syntax ({== ==}, {>> <<}) or the \" | @name:\" reply separator. Please rephrase.",
+    );
+    return true;
+  }
+  return false;
+}
+
+/** Warn and return true if the selected span already contains marks (no nesting). */
+function rejectReservedSpan(span: string): boolean {
+  if (hasReservedMarkup(span)) {
+    void vscode.window.showWarningMessage(
+      "Markdown Markup: can't comment on text that already contains review marks — nested comments aren't supported.",
+    );
+    return true;
+  }
+  return false;
+}
+
 async function commentOnSelection(): Promise<void> {
   const editor = vscode.window.activeTextEditor;
   if (!editor || editor.document.languageId !== "markdown") {
+    return;
+  }
+  const document = editor.document;
+  const selection = editor.selection;
+  // Refuse before prompting so the user isn't asked to type a note we'll reject.
+  if (!selection.isEmpty && rejectReservedSpan(document.getText(selection))) {
     return;
   }
   const text = await vscode.window.showInputBox({
@@ -112,11 +146,12 @@ async function commentOnSelection(): Promise<void> {
   if (text === undefined || text.trim() === "") {
     return;
   }
+  if (rejectReservedNote(text.trim())) {
+    return;
+  }
 
-  const document = editor.document;
   const author = await resolveAuthor();
   const id = generateId(collectIds(document.getText()));
-  const selection = editor.selection;
 
   await applyEdit(document, (edit) => {
     if (!selection.isEmpty) {
@@ -139,20 +174,26 @@ async function commentOnSelection(): Promise<void> {
 async function addComment(replyInfo: vscode.CommentReply): Promise<void> {
   const thread = replyInfo.thread;
   const text = replyInfo.text.trim();
-  if (!text) {
+  if (!text || rejectReservedNote(text)) {
     return;
   }
   const document = await vscode.workspace.openTextDocument(thread.uri);
+  const range = thread.range;
+  if (range && !range.isEmpty && rejectReservedSpan(document.getText(range))) {
+    return;
+  }
   const author = await resolveAuthor();
   const newId = generateId(collectIds(document.getText()));
-  const range = thread.range;
   await applyEdit(document, (edit) => {
     if (range && !range.isEmpty) {
       const span = document.getText(range);
       edit.replace(document.uri, range, buildAnchoredMark(span, newId, author, text));
     } else {
+      const docText = document.getText();
       const line = document.lineAt((range ?? new vscode.Range(0, 0, 0, 0)).start.line);
-      edit.insert(document.uri, line.range.end, buildPointMark(newId, author, text));
+      const at = document.offsetAt(line.range.end);
+      const markStr = buildPointMark(newId, author, text);
+      edit.insert(document.uri, line.range.end, padInsertion(docText, at, markStr));
     }
   });
   thread.dispose(); // transient "+" thread; reconcile recreates it from the file
@@ -163,7 +204,7 @@ async function reply(replyInfo: vscode.CommentReply): Promise<void> {
   const thread = replyInfo.thread;
   const text = replyInfo.text.trim();
   const id = typeof thread.contextValue === "string" ? thread.contextValue : undefined;
-  if (!text || !id) {
+  if (!text || !id || rejectReservedNote(text)) {
     return;
   }
   const document = await vscode.workspace.openTextDocument(thread.uri);
@@ -202,6 +243,10 @@ async function saveComment(comment: MarkComment): Promise<void> {
   const uri = comment.parent.uri;
   const markId = String(comment.parent.contextValue);
   const newText = bodyToText(comment.body);
+  // Guard before leaving edit mode, so a rejected edit stays open to fix.
+  if (rejectReservedNote(newText)) {
+    return;
+  }
   comments.endEdit(comment);
 
   const document = await vscode.workspace.openTextDocument(uri);
@@ -343,10 +388,16 @@ async function applyEdit(
   const edit = new vscode.WorkspaceEdit();
   build(edit);
   applying = true;
+  let ok = false;
   try {
-    await vscode.workspace.applyEdit(edit);
+    ok = await vscode.workspace.applyEdit(edit);
   } finally {
     applying = false;
+  }
+  if (!ok) {
+    void vscode.window.showWarningMessage(
+      "Markdown Markup: couldn't apply the change (is the file read-only?).",
+    );
   }
   comments.reconcile(document);
   decorator.updateVisible();
@@ -354,12 +405,59 @@ async function applyEdit(
 
 function reconcileVisible(): void {
   for (const editor of vscode.window.visibleTextEditors) {
-    comments.reconcile(editor.document);
+    void syncDocument(editor.document);
   }
-  decorator.updateVisible();
 }
 
-/** Author label: setting, else `git config user.name`, else "me". Cached. */
+/** Heal duplicate ids first, then reconcile threads + decorations for a document. */
+async function syncDocument(document: vscode.TextDocument): Promise<void> {
+  if (document.languageId !== "markdown") {
+    return;
+  }
+  // healDuplicateIds applies an edit (which reconciles) when it changes anything.
+  const healed = await healDuplicateIds(document);
+  if (!healed) {
+    comments.reconcile(document);
+    decorator.updateVisible();
+  }
+}
+
+/**
+ * Copy/pasting a whole mark yields two marks sharing an id, which collapses to one
+ * thread and misroutes commands. Detect duplicates and re-id the later occurrences
+ * to fresh unique ids so the file self-heals. Returns whether it changed anything.
+ */
+async function healDuplicateIds(document: vscode.TextDocument): Promise<boolean> {
+  const text = document.getText();
+  const marks = parseMarks(text);
+  const seen = new Set<string>();
+  const duplicates: typeof marks = [];
+  for (const mark of marks) {
+    if (seen.has(mark.id)) {
+      duplicates.push(mark);
+    } else {
+      seen.add(mark.id);
+    }
+  }
+  if (duplicates.length === 0) {
+    return false;
+  }
+  const used = new Set(marks.map((m) => m.id));
+  await applyEdit(document, (edit) => {
+    for (const dup of duplicates) {
+      const fresh = generateId(used);
+      used.add(fresh);
+      const range = new vscode.Range(
+        document.positionAt(dup.idStart),
+        document.positionAt(dup.idEnd),
+      );
+      edit.replace(document.uri, range, fresh);
+    }
+  });
+  return true;
+}
+
+/** Author label: setting, else `git config user.name`, else "me". Sanitized; cached (except the fallback). */
 async function resolveAuthor(): Promise<string> {
   if (cachedAuthor !== undefined) {
     return cachedAuthor;
@@ -369,13 +467,13 @@ async function resolveAuthor(): Promise<string> {
     .get<string>("author")
     ?.trim();
   if (configured) {
-    cachedAuthor = configured;
+    cachedAuthor = sanitizeAuthor(configured) || "me";
     return cachedAuthor;
   }
   const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
   try {
     const { stdout } = await execFileAsync("git", ["config", "user.name"], { cwd });
-    const name = stdout.trim();
+    const name = sanitizeAuthor(stdout.trim());
     if (name) {
       cachedAuthor = name;
       return cachedAuthor;
@@ -383,6 +481,5 @@ async function resolveAuthor(): Promise<string> {
   } catch {
     // git not available or no user.name configured; fall through
   }
-  cachedAuthor = "me";
-  return cachedAuthor;
+  return "me"; // not cached, so a later git identity is picked up
 }

@@ -7,7 +7,10 @@ import {
   buildReplySuffix,
   collectIds,
   generateId,
+  hasReplySeparator,
+  hasReservedMarkup,
   parseMarks,
+  sanitizeAuthor,
   splitComment,
 } from "../src/format.ts";
 
@@ -121,6 +124,34 @@ test("collectIds gathers every id in the document", () => {
   const doc =
     buildAnchoredMark("a", "0001", "till", "x") + "\n" + buildPointMark("0002", "till", "y");
   assert.deepEqual([...collectIds(doc)].sort(), ["0001", "0002"]);
+});
+
+test("parseMarks reports the id character offsets", () => {
+  const doc = "x " + buildPointMark("9f8e", "till", "note") + " y";
+  const [m] = parseMarks(doc);
+  assert.equal(doc.slice(m.idStart, m.idEnd), "9f8e");
+  const doc2 = buildAnchoredMark("span", "abcd", "till", "note");
+  const [m2] = parseMarks(doc2);
+  assert.equal(doc2.slice(m2.idStart, m2.idEnd), "abcd");
+});
+
+test("hasReservedMarkup detects mark delimiters", () => {
+  assert.equal(hasReservedMarkup("plain text"), false);
+  assert.equal(hasReservedMarkup("use x <<} y"), true);
+  assert.equal(hasReservedMarkup("a {== b"), true);
+  assert.equal(hasReservedMarkup("a ==} b"), true);
+  assert.equal(hasReservedMarkup("a {>> b"), true);
+});
+
+test("hasReplySeparator detects the reply separator but not plain pipes", () => {
+  assert.equal(hasReplySeparator("choose a | b | c"), false);
+  assert.equal(hasReplySeparator("note | @agent: reply"), true);
+});
+
+test("sanitizeAuthor strips grammar-breaking characters", () => {
+  assert.equal(sanitizeAuthor("Doe: Jane"), "Doe Jane");
+  assert.equal(sanitizeAuthor("a|b"), "a b");
+  assert.equal(sanitizeAuthor("  Till   Hoffmann "), "Till Hoffmann");
 });
 
 test("generateId avoids existing ids and is 4 base36 chars by default", () => {

@@ -28,6 +28,9 @@ export type ParsedMark = {
   /** Full extent of the mark — `{==…==}{>>…<<}` or `{>>…<<}` — for resolve/replace. */
   markStart: number;
   markEnd: number;
+  /** Offsets of just the id characters (after `#`), for re-iding duplicates. */
+  idStart: number;
+  idEnd: number;
   /** Inner text of the comment, between `{>>#id ` and `<<}`; where replies get appended. */
   commentInnerStart: number;
   commentInnerEnd: number;
@@ -114,6 +117,7 @@ export function parseMarks(text: string): ParsedMark[] {
     const anchorStart = markStart + OPEN_ANCHOR;
     const anchorEnd = anchorStart + anchorInner.length;
     const commentMarkStart = anchorEnd + CLOSE_ANCHOR;
+    const idStart = commentMarkStart + OPEN_COMMENT + idPrefix.indexOf("#") + 1;
     const commentInnerStart = commentMarkStart + OPEN_COMMENT + idPrefix.length;
     consumedCommentStarts.add(commentMarkStart);
 
@@ -127,6 +131,8 @@ export function parseMarks(text: string): ParsedMark[] {
       anchor: { start: anchorStart, end: anchorEnd },
       markStart,
       markEnd: markStart + full.length,
+      idStart,
+      idEnd: idStart + id.length,
       commentInnerStart,
       commentInnerEnd: commentInnerStart + commentInner.length,
     });
@@ -139,6 +145,7 @@ export function parseMarks(text: string): ParsedMark[] {
       continue; // already part of an anchored mark
     }
     const [full, idPrefix, id, commentInner] = m;
+    const idStart = markStart + OPEN_COMMENT + idPrefix.indexOf("#") + 1;
     const commentInnerStart = markStart + OPEN_COMMENT + idPrefix.length;
 
     const { author, body, replies } = splitComment(commentInner);
@@ -150,6 +157,8 @@ export function parseMarks(text: string): ParsedMark[] {
       replies,
       markStart,
       markEnd: markStart + full.length,
+      idStart,
+      idEnd: idStart + id.length,
       commentInnerStart,
       commentInnerEnd: commentInnerStart + commentInner.length,
     });
@@ -181,4 +190,29 @@ function parseSegment(segment: string): Reply {
   }
   // Malformed segment (no `@author:`): keep the raw text, empty author.
   return { author: "", text: segment.trim() };
+}
+
+// --- Write-time guards ------------------------------------------------------
+// The grammar's delimiters are rare in prose but not impossible (code, templates,
+// or writing *about* CriticMarkup). Writing them verbatim would silently corrupt
+// the file on the next parse, so callers refuse instead of encoding — keeping the
+// on-disk text plain and agent-readable.
+
+/** True if the text contains a CriticMarkup delimiter that would break a mark. */
+export function hasReservedMarkup(s: string): boolean {
+  return s.includes("{==") || s.includes("==}") || s.includes("{>>") || s.includes("<<}");
+}
+
+/** True if the text contains the ` | @author:` reply separator (would fabricate a reply). */
+export function hasReplySeparator(s: string): boolean {
+  return / \| (?=@[^:|]+:)/.test(s);
+}
+
+/** Strip characters from an author label that would break the `@author:` grammar. */
+export function sanitizeAuthor(s: string): string {
+  return s
+    .replace(/[:|]/g, " ")
+    .replace(/[{}<>=]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
