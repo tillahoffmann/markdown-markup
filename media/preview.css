@@ -12,11 +12,12 @@
   padding: 0 1px;
 }
 
-/* Comment indicator: sits before the highlighted text, vertically centered. */
+/* Comment indicator: sits before the highlighted text, vertically centered.
+   Spacing comes from the &nbsp; in the markup (which also stops the dot wrapping
+   onto its own line), so no margin here. */
 .mm-dot {
   color: var(--vscode-editorWarning-foreground, #d7a300);
   font-size: 0.7em;
-  margin-right: 3px;
   vertical-align: middle;
 }
 
