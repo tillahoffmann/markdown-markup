@@ -14,6 +14,7 @@ import { parseDocument, type Mark } from "./parser";
 import { MarkupComments, type MarkComment } from "./comments";
 import { Decorator } from "./decorations";
 import { extendMarkdownIt } from "./preview";
+import { snapToWordEnd, padInsertion, collapseOnRemoval } from "./spacing";
 
 const execFileAsync = promisify(execFile);
 const DEBOUNCE_MS = 150;
@@ -122,7 +123,11 @@ async function commentOnSelection(): Promise<void> {
       const span = document.getText(selection);
       edit.replace(document.uri, selection, buildAnchoredMark(span, id, author, text.trim()));
     } else {
-      edit.insert(document.uri, selection.active, buildPointMark(id, author, text.trim()));
+      // Snap to the end of the word if mid-word, then pad the mark with single spaces.
+      const docText = document.getText();
+      const at = snapToWordEnd(docText, document.offsetAt(selection.active));
+      const markStr = buildPointMark(id, author, text.trim());
+      edit.insert(document.uri, document.positionAt(at), padInsertion(docText, at, markStr));
     }
   });
 }
@@ -237,7 +242,7 @@ async function deleteComment(comment: MarkComment): Promise<void> {
       if (mark.kind === "anchored" && mark.anchorRange) {
         edit.replace(document.uri, mark.markRange, document.getText(mark.anchorRange));
       } else {
-        edit.delete(document.uri, mark.markRange);
+        removePointMark(document, mark, edit);
       }
     } else {
       edit.replace(document.uri, mark.commentInnerRange, buildCommentInner(segments));
@@ -248,6 +253,23 @@ async function deleteComment(comment: MarkComment): Promise<void> {
 /** The head comment plus replies as an ordered segment list, indexable by segmentIndex. */
 function markSegments(mark: Mark): Reply[] {
   return [{ author: mark.author, text: mark.body }, ...mark.replies];
+}
+
+/** Delete a point mark and collapse the whitespace it was padded with back to normal. */
+function removePointMark(
+  document: vscode.TextDocument,
+  mark: Mark,
+  edit: vscode.WorkspaceEdit,
+): void {
+  const text = document.getText();
+  const start = document.offsetAt(mark.markRange.start);
+  const end = document.offsetAt(mark.markRange.end);
+  const collapsed = collapseOnRemoval(text, start, end);
+  const range = new vscode.Range(
+    document.positionAt(collapsed.start),
+    document.positionAt(collapsed.end),
+  );
+  edit.replace(document.uri, range, collapsed.replacement);
 }
 
 function isMarkComment(comment: MarkComment | undefined): comment is MarkComment {
@@ -281,7 +303,7 @@ async function resolve(thread: vscode.CommentThread): Promise<void> {
       const span = document.getText(mark.anchorRange);
       edit.replace(document.uri, mark.markRange, span);
     } else {
-      edit.delete(document.uri, mark.markRange);
+      removePointMark(document, mark, edit);
     }
   });
 }
