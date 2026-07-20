@@ -68,6 +68,14 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("markdown-markup.next", () => jump(1)),
     vscode.commands.registerCommand("markdown-markup.prev", () => jump(-1)),
 
+    // MOCK ONLY: preview of an editor hover with command-link actions (option 2).
+    vscode.commands.registerCommand("markdown-markup.hoverMock", () => {
+      void vscode.window.showInformationMessage(
+        "Markdown Markup: hover actions are just a mockup — not wired up yet.",
+      );
+    }),
+    vscode.languages.registerHoverProvider("markdown", { provideHover: mockHover }),
+
     vscode.workspace.onDidChangeTextDocument((e) => {
       if (applying || e.document.languageId !== "markdown") {
         return;
@@ -105,6 +113,30 @@ export function deactivate(): void {
 }
 
 // --- Commands ---------------------------------------------------------------
+
+/**
+ * MOCK ONLY — a non-functional preview of "option 2": hovering a mark shows the
+ * thread plus clickable Reply/Resolve/Edit command links (they just toast for now).
+ * Remove or wire the links to the real commands to make it functional.
+ */
+function mockHover(
+  document: vscode.TextDocument,
+  position: vscode.Position,
+): vscode.Hover | undefined {
+  const mark = parseDocument(document).find((m) => m.markRange.contains(position));
+  if (!mark) {
+    return undefined;
+  }
+  const rows = [{ author: mark.author, text: mark.body }, ...mark.replies]
+    .map((s) => `**${s.author || "unknown"}:** ${s.text}`)
+    .join("  \n");
+  const action = "command:markdown-markup.hoverMock";
+  const md = new vscode.MarkdownString(
+    `${rows}\n\n[Reply](${action}) &nbsp;·&nbsp; [Resolve](${action}) &nbsp;·&nbsp; [Edit](${action})`,
+  );
+  md.isTrusted = { enabledCommands: ["markdown-markup.hoverMock"] };
+  return new vscode.Hover(md, mark.anchorRange ?? mark.markRange);
+}
 
 /** Warn and return true if the note text would break the grammar when written. */
 function rejectReservedNote(text: string): boolean {
