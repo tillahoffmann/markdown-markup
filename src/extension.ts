@@ -168,19 +168,33 @@ async function replyFromHover(target: HoverTarget): Promise<void> {
   });
 }
 
-/** Edit the head note of a mark from its hover link: prompt prefilled, then rewrite. */
+/** Edit a mark's note (or a chosen reply) from its hover link: prompt prefilled, then rewrite. */
 async function editFromHover(target: HoverTarget): Promise<void> {
   const document = await vscode.workspace.openTextDocument(vscode.Uri.parse(target.uri));
   const mark = parseDocument(document).find((m) => m.id === target.id);
   if (!mark) {
     return;
   }
-  const text = await vscode.window.showInputBox({ prompt: "Edit comment", value: mark.body });
+  const segments = markSegments(mark);
+
+  // With replies, ask which message to edit; otherwise edit the head note.
+  let index = 0;
+  if (segments.length > 1) {
+    const chosen = await vscode.window.showQuickPick(
+      segments.map((s, i) => ({ label: `${s.author || "unknown"}: ${s.text}`, index: i })),
+      { placeHolder: "Edit which comment?" },
+    );
+    if (!chosen) {
+      return;
+    }
+    index = chosen.index;
+  }
+
+  const text = await vscode.window.showInputBox({ prompt: "Edit comment", value: segments[index].text });
   if (text === undefined || rejectReservedNote(text.trim())) {
     return;
   }
-  const segments = markSegments(mark);
-  segments[0] = { ...segments[0], text: text.trim() };
+  segments[index] = { ...segments[index], text: text.trim() };
   await applyEdit(document, (edit) => {
     edit.replace(document.uri, mark.commentInnerRange, buildCommentInner(segments));
   });

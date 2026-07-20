@@ -26,14 +26,36 @@ your notes by editing the raw text.
 ## Usage
 
 - **Comment:** select a phrase → `Cmd/Ctrl+Alt+M` (or right-click → *Comment on Selection*),
-  type your note. With no selection you get a point comment at the cursor. You can also
-  click the **`+`** in the gutter and type in the thread box.
-- **Reply:** type in a thread's reply box and hit **Reply**.
-- **Resolve:** the **Resolve** button in a thread's header removes its marks.
+  which opens the native multi-line comment editor focused at your selection. With no
+  selection you get a point comment at the end of the word under the cursor. The gutter
+  **`+`** works too.
+- **Reply / Edit / Delete:** use the buttons on a thread and its comments (reply box,
+  ✎ edit, 🗑 delete), or the **hover** actions below.
+- **Resolve:** the ✓ **Resolve** button in a thread's header removes its marks (keeping
+  anchored prose).
+- **Hover a mark** in the editor to see the thread with **Reply · Edit · Resolve** links —
+  quick actions without opening the widget.
 - **Navigate:** `Cmd/Ctrl+Alt+]` / `Cmd/Ctrl+Alt+[` jump between marks.
 
 The author label comes from `markdown-markup.author`; if unset it falls back to
 `git config user.name`, then `"me"`. Author labels may contain spaces.
+
+Marks that already contain review syntax can't be nested, and notes containing the
+grammar's delimiters (`{== ==}`, `{>> <<}`, or the ` | @name:` reply separator) are
+refused with a toast rather than silently corrupting the file.
+
+### Highlighting
+
+In the editor, the anchored span gets a highlighter-yellow background (like `==mark==`)
+and the rest of the mark is muted like a `<!-- -->` comment. The colors are
+theme-contributed and overridable via `workbench.colorCustomizations`:
+
+```jsonc
+"workbench.colorCustomizations": {
+  "markdownMarkup.anchorBackground": "#ffe44040",
+  "markdownMarkup.commentForeground": "#7aa96b"
+}
+```
 
 ## Comments in the secondary sidebar
 
@@ -50,9 +72,14 @@ it to `"file"` if you'd prefer it to reveal itself whenever the open file has co
 ## Markdown preview
 
 Marks render in VS Code's built-in Markdown preview (read-only): anchored spans are
-highlighted, the raw `{== >> <<}` syntax is hidden, and hovering a mark shows the
-thread in a bubble. You still author and resolve comments in the editor — the preview
-is a sandboxed webview that can't write back to the file, so it stays display-only.
+highlighted (with a small ● marker), the raw `{== >> <<}` syntax is hidden, and hovering
+a mark shows the thread — one message per line, author names bold. The highlighted span
+and the note text are markdown-processed, so `**bold**`/`` `code` ``/links render.
+
+You still author and resolve comments in the editor — the preview is a sandboxed webview
+that can't write back to the file (VS Code deliberately blocks `command:` links, `fetch`,
+and cross-origin requests from it), so it stays display-only. True interactivity in a
+rendered view would require a separate custom webview.
 
 ## Development
 
