@@ -2,6 +2,18 @@ import * as vscode from "vscode";
 import { parseDocument, type Mark } from "./parser";
 
 /**
+ * A rendered comment tagged with its origin. `parent` is the thread it lives in
+ * (from which the mark id = `thread.contextValue` and document = `thread.uri` are
+ * read); `segmentIndex` is which segment of `{>>#id a | b | c<<}` it is — 0 for
+ * the head comment, 1+ for replies. That pair is all the edit/delete commands
+ * need to route a change back to the file.
+ */
+export interface MarkComment extends vscode.Comment {
+  segmentIndex: number;
+  parent?: vscode.CommentThread;
+}
+
+/**
  * Owns the `CommentController` and keeps its threads in sync with the marks in
  * each markdown document. The file is authoritative: threads are a projection
  * rebuilt by `reconcile`, keyed by `uri#id` so a thread survives text shifting
@@ -10,6 +22,9 @@ import { parseDocument, type Mark } from "./parser";
 export class MarkupComments implements vscode.Disposable {
   private readonly controller: vscode.CommentController;
   private readonly threads = new Map<string, vscode.CommentThread>();
+  // Keys (uri#id) of threads with a comment currently in edit mode; reconcile
+  // leaves these alone so an in-progress edit isn't clobbered by a re-parse.
+  private readonly editing = new Set<string>();
 
   constructor() {
     this.controller = vscode.comments.createCommentController(
@@ -40,6 +55,9 @@ export class MarkupComments implements vscode.Disposable {
     for (const mark of parseDocument(document)) {
       const key = prefix + mark.id;
       seen.add(key);
+      if (this.editing.has(key)) {
+        continue; // a comment here is mid-edit; don't rebuild and lose the input
+      }
       // Anchor the thread to a single point at the mark's start. A multi-line/
       // multi-column range makes VS Code draw the gutter icon on every screen row
       // the range touches, so a soft-wrapped line would show one icon per wrapped
@@ -60,6 +78,10 @@ export class MarkupComments implements vscode.Disposable {
       thread.canReply = true;
       thread.contextValue = mark.id; // routed back to us by reply/resolve commands
       thread.label = headerLabel(document, mark);
+      // Back-reference so edit/delete commands can reach the thread from a comment.
+      for (const c of thread.comments as MarkComment[]) {
+        c.parent = thread;
+      }
     }
 
     for (const [key, thread] of this.threads) {
@@ -81,6 +103,28 @@ export class MarkupComments implements vscode.Disposable {
     }
   }
 
+  /** Put a comment into edit mode: show its inline editor and freeze reconcile for the thread. */
+  beginEdit(comment: MarkComment): void {
+    const thread = comment.parent;
+    if (!thread) {
+      return;
+    }
+    this.editing.add(keyForThread(thread));
+    thread.comments = thread.comments.map((c, i) =>
+      i === comment.segmentIndex ? { ...(c as MarkComment), mode: vscode.CommentMode.Editing } : c,
+    );
+    for (const c of thread.comments as MarkComment[]) {
+      c.parent = thread;
+    }
+  }
+
+  /** Leave edit mode (on save or cancel); reconcile may rebuild the thread again. */
+  endEdit(comment: MarkComment): void {
+    if (comment.parent) {
+      this.editing.delete(keyForThread(comment.parent));
+    }
+  }
+
   dispose(): void {
     for (const thread of this.threads.values()) {
       thread.dispose();
@@ -88,6 +132,11 @@ export class MarkupComments implements vscode.Disposable {
     this.threads.clear();
     this.controller.dispose();
   }
+}
+
+/** Map a thread back to its reconcile key (`uri#id`). */
+function keyForThread(thread: vscode.CommentThread): string {
+  return thread.uri.toString() + "#" + String(thread.contextValue);
 }
 
 const LABEL_MAX = 60;
@@ -102,15 +151,16 @@ function headerLabel(document: vscode.TextDocument, mark: Mark): string {
   return `“${shown}”`;
 }
 
-function toComments(mark: Mark): vscode.Comment[] {
-  const first: vscode.Comment = comment(mark.author, mark.body);
-  return [first, ...mark.replies.map((r) => comment(r.author, r.text))];
+function toComments(mark: Mark): MarkComment[] {
+  const segments = [{ author: mark.author, text: mark.body }, ...mark.replies];
+  return segments.map((s, i) => comment(s.author, s.text, i));
 }
 
-function comment(author: string, text: string): vscode.Comment {
+function comment(author: string, text: string, segmentIndex: number): MarkComment {
   return {
     author: { name: author || "unknown" },
     body: new vscode.MarkdownString(text),
     mode: vscode.CommentMode.Preview,
+    segmentIndex,
   };
 }

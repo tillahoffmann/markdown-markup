@@ -78,6 +78,15 @@ export function buildReplySuffix(author: string, text: string): string {
   return ` | @${author}: ${text}`;
 }
 
+/**
+ * Rebuild a comment's inner text (everything after `{>>#id `) from its segments —
+ * the first comment plus replies. Inverse of the ` | `-splitting done by
+ * `splitComment`. Used to rewrite a `{>>…<<}` after an edit or delete.
+ */
+export function buildCommentInner(segments: readonly Reply[]): string {
+  return segments.map((s) => `@${s.author}: ${s.text}`).join(" | ");
+}
+
 /** Collect every id already used in the document, for uniqueness on write. */
 export function collectIds(text: string): Set<string> {
   const ids = new Set<string>();

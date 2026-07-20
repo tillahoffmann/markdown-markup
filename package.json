@@ -52,6 +52,16 @@
         "icon": "$(trash)"
       },
       {
+        "command": "markdown-markup.saveComment",
+        "title": "Save",
+        "category": "Markdown Markup"
+      },
+      {
+        "command": "markdown-markup.cancelComment",
+        "title": "Cancel",
+        "category": "Markdown Markup"
+      },
+      {
         "command": "markdown-markup.next",
         "title": "Next Mark",
         "category": "Markdown Markup"
@@ -115,6 +125,14 @@
         {
           "command": "markdown-markup.deleteComment",
           "when": "false"
+        },
+        {
+          "command": "markdown-markup.saveComment",
+          "when": "false"
+        },
+        {
+          "command": "markdown-markup.cancelComment",
+          "when": "false"
         }
       ],
       "editor/context": [
@@ -151,6 +169,18 @@
         },
         {
           "command": "markdown-markup.deleteComment",
+          "group": "inline@2",
+          "when": "commentController == markdown-markup"
+        }
+      ],
+      "comments/comment/context": [
+        {
+          "command": "markdown-markup.saveComment",
+          "group": "inline@1",
+          "when": "commentController == markdown-markup"
+        },
+        {
+          "command": "markdown-markup.cancelComment",
           "group": "inline@2",
           "when": "commentController == markdown-markup"
         }

@@ -3,13 +3,15 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import {
   buildAnchoredMark,
+  buildCommentInner,
   buildPointMark,
   buildReplySuffix,
   collectIds,
   generateId,
+  type Reply,
 } from "./format";
 import { parseDocument, type Mark } from "./parser";
-import { MarkupComments } from "./comments";
+import { MarkupComments, type MarkComment } from "./comments";
 import { Decorator } from "./decorations";
 import { extendMarkdownIt } from "./preview";
 
@@ -54,6 +56,8 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("markdown-markup.reply", reply),
     vscode.commands.registerCommand("markdown-markup.resolve", resolve),
     vscode.commands.registerCommand("markdown-markup.editComment", editComment),
+    vscode.commands.registerCommand("markdown-markup.saveComment", saveComment),
+    vscode.commands.registerCommand("markdown-markup.cancelComment", cancelComment),
     vscode.commands.registerCommand("markdown-markup.deleteComment", deleteComment),
     vscode.commands.registerCommand("markdown-markup.next", () => jump(1)),
     vscode.commands.registerCommand("markdown-markup.prev", () => jump(-1)),
@@ -169,13 +173,92 @@ async function reply(replyInfo: vscode.CommentReply): Promise<void> {
   });
 }
 
-// Visual-only stubs — the buttons render now; the file-rewrite logic comes later.
-async function editComment(): Promise<void> {
-  await vscode.window.showInformationMessage("Editing comments isn't wired up yet.");
+/** Pencil button: put this comment into VS Code's inline edit mode. */
+function editComment(comment: MarkComment): void {
+  if (isMarkComment(comment)) {
+    comments.beginEdit(comment);
+  }
 }
 
-async function deleteComment(): Promise<void> {
-  await vscode.window.showInformationMessage("Deleting comments isn't wired up yet.");
+/** Cancel button: leave edit mode and rebuild the thread from the (unchanged) file. */
+async function cancelComment(comment: MarkComment): Promise<void> {
+  if (!isMarkComment(comment) || !comment.parent) {
+    return;
+  }
+  comments.endEdit(comment);
+  const document = await vscode.workspace.openTextDocument(comment.parent.uri);
+  comments.reconcile(document);
+}
+
+/** Save button: write the edited text back into the mark's segment. */
+async function saveComment(comment: MarkComment): Promise<void> {
+  if (!isMarkComment(comment) || !comment.parent) {
+    return;
+  }
+  const uri = comment.parent.uri;
+  const markId = String(comment.parent.contextValue);
+  const newText = bodyToText(comment.body);
+  comments.endEdit(comment);
+
+  const document = await vscode.workspace.openTextDocument(uri);
+  const mark = parseDocument(document).find((m) => m.id === markId);
+  if (!mark) {
+    comments.reconcile(document);
+    return;
+  }
+  const segments = markSegments(mark);
+  if (comment.segmentIndex < segments.length) {
+    segments[comment.segmentIndex] = { ...segments[comment.segmentIndex], text: newText };
+  }
+  await applyEdit(document, (edit) => {
+    edit.replace(document.uri, mark.commentInnerRange, buildCommentInner(segments));
+  });
+}
+
+/** Trash button: drop this segment; if it was the last one, remove the whole mark. */
+async function deleteComment(comment: MarkComment): Promise<void> {
+  if (!isMarkComment(comment) || !comment.parent) {
+    return;
+  }
+  const uri = comment.parent.uri;
+  const markId = String(comment.parent.contextValue);
+  comments.endEdit(comment);
+
+  const document = await vscode.workspace.openTextDocument(uri);
+  const mark = parseDocument(document).find((m) => m.id === markId);
+  if (!mark) {
+    comments.reconcile(document);
+    return;
+  }
+  const segments = markSegments(mark);
+  segments.splice(comment.segmentIndex, 1);
+  await applyEdit(document, (edit) => {
+    if (segments.length === 0) {
+      // Nothing left to say: remove the mark, keeping anchored prose (same as resolve).
+      if (mark.kind === "anchored" && mark.anchorRange) {
+        edit.replace(document.uri, mark.markRange, document.getText(mark.anchorRange));
+      } else {
+        edit.delete(document.uri, mark.markRange);
+      }
+    } else {
+      edit.replace(document.uri, mark.commentInnerRange, buildCommentInner(segments));
+    }
+  });
+}
+
+/** The head comment plus replies as an ordered segment list, indexable by segmentIndex. */
+function markSegments(mark: Mark): Reply[] {
+  return [{ author: mark.author, text: mark.body }, ...mark.replies];
+}
+
+function isMarkComment(comment: MarkComment | undefined): comment is MarkComment {
+  return !!comment && typeof comment.segmentIndex === "number";
+}
+
+/** Read a comment body (which VS Code updates in place during editing) as plain text. */
+function bodyToText(body: string | vscode.MarkdownString): string {
+  const raw = typeof body === "string" ? body : body.value;
+  return raw.replace(/[\r\n]+/g, " ").trim();
 }
 
 /**

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildAnchoredMark,
+  buildCommentInner,
   buildPointMark,
   buildReplySuffix,
   collectIds,
@@ -66,6 +67,23 @@ test("appending a reply suffix produces a parseable thread", () => {
   const [m] = parseMarks(withReply);
   assert.equal(m.body, "first");
   assert.deepEqual(m.replies, [{ author: "agent", text: "second" }]);
+});
+
+test("buildCommentInner is the inverse of splitComment", () => {
+  const inner = "@till: q? | @agent: capped at 3 | @till: thanks";
+  const { author, body, replies } = splitComment(inner);
+  const segments = [{ author, text: body }, ...replies];
+  assert.equal(buildCommentInner(segments), inner);
+});
+
+test("buildCommentInner rebuilds a parseable mark after dropping a segment", () => {
+  const [m] = parseMarks("{==x==}{>>#c3d4 @till: q? | @agent: a | @till: b<<}");
+  const segments = [{ author: m.author, text: m.body }, ...m.replies];
+  segments.splice(1, 1); // delete the first reply
+  const rebuilt = `{==x==}{>>#${m.id} ${buildCommentInner(segments)}<<}`;
+  const [m2] = parseMarks(rebuilt);
+  assert.equal(m2.body, "q?");
+  assert.deepEqual(m2.replies, [{ author: "till", text: "b" }]);
 });
 
 test("multiple marks are returned in document order", () => {
