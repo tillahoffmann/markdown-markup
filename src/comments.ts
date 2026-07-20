@@ -40,7 +40,12 @@ export class MarkupComments implements vscode.Disposable {
     for (const mark of parseDocument(document)) {
       const key = prefix + mark.id;
       seen.add(key);
-      const range = mark.anchorRange ?? mark.markRange;
+      // Anchor the thread to a single point at the mark's start. A multi-line/
+      // multi-column range makes VS Code draw the gutter icon on every screen row
+      // the range touches, so a soft-wrapped line would show one icon per wrapped
+      // row. The full span stays highlighted via decorations, not the thread range.
+      const start = (mark.anchorRange ?? mark.markRange).start;
+      const range = new vscode.Range(start, start);
       const comments = toComments(mark);
 
       let thread = this.threads.get(key);
