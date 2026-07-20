@@ -25,6 +25,28 @@
   font-size: 0.9em;
 }
 
+/* Floating "Comment" button shown on text selection (preview-selection.js). */
+.mm-add-comment {
+  position: absolute;
+  z-index: 1000;
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  border-radius: 4px;
+  white-space: nowrap;
+  background-color: var(--vscode-button-background, #0e639c);
+  color: var(--vscode-button-foreground, #ffffff) !important;
+  text-decoration: none !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  user-select: none;
+}
+
+.mm-add-comment:hover {
+  background-color: var(--vscode-button-hoverBackground, #1177bb);
+}
+
 /* Hover bubble showing the thread. Pure CSS via the data-mm-tip attribute. */
 .mm-mark:hover::after {
   content: attr(data-mm-tip);

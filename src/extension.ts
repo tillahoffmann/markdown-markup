@@ -14,6 +14,7 @@ import { parseDocument, type Mark } from "./parser";
 import { MarkupComments, type MarkComment } from "./comments";
 import { Decorator } from "./decorations";
 import { extendMarkdownIt } from "./preview";
+import { locateSelection, type SelectionHint } from "./locate";
 
 const execFileAsync = promisify(execFile);
 const DEBOUNCE_MS = 150;
@@ -52,6 +53,7 @@ export function activate(context: vscode.ExtensionContext) {
 
   context.subscriptions.push(
     vscode.commands.registerCommand("markdown-markup.comment", commentOnSelection),
+    vscode.commands.registerCommand("markdown-markup.addFromPreview", addFromPreview),
     vscode.commands.registerCommand("markdown-markup.addComment", addComment),
     vscode.commands.registerCommand("markdown-markup.reply", reply),
     vscode.commands.registerCommand("markdown-markup.resolve", resolve),
@@ -126,6 +128,71 @@ async function commentOnSelection(): Promise<void> {
       edit.insert(document.uri, line.range.end, buildPointMark(id, author, text.trim()));
     }
   });
+}
+
+/**
+ * Invoked by a `command:` link from the Markdown preview's floating "Comment"
+ * button (see media/preview-selection.js). The preview can't give us source
+ * offsets, so it passes the selected text plus a line hint and context; we locate
+ * that text in the source, prompt for a note, and wrap it with a mark.
+ */
+async function addFromPreview(hint: SelectionHint & { source?: string }): Promise<void> {
+  if (!hint || typeof hint.text !== "string" || !hint.text.trim()) {
+    return;
+  }
+  const document = await resolvePreviewDocument(hint.source);
+  if (!document) {
+    await vscode.window.showWarningMessage("Markdown Markup: couldn't find the source file for this preview.");
+    return;
+  }
+  const span = locateSelection(document.getText(), hint);
+  if (!span) {
+    await vscode.window.showWarningMessage(
+      "Markdown Markup: couldn't locate that selection in the source. Try selecting plain text within a single paragraph.",
+    );
+    return;
+  }
+  const range = new vscode.Range(document.positionAt(span.start), document.positionAt(span.end));
+
+  const text = await vscode.window.showInputBox({
+    prompt: "Add a review note",
+    placeHolder: "Your comment…",
+  });
+  if (text === undefined || text.trim() === "") {
+    return;
+  }
+
+  const author = await resolveAuthor();
+  const id = generateId(collectIds(document.getText()));
+  const spanText = document.getText(range);
+  await applyEdit(document, (edit) => {
+    edit.replace(document.uri, range, buildAnchoredMark(spanText, id, author, text.trim()));
+  });
+}
+
+/** Find the markdown document a preview belongs to: by its source path, else the visible/open one. */
+async function resolvePreviewDocument(source: string | undefined): Promise<vscode.TextDocument | undefined> {
+  if (source) {
+    for (const toUri of [() => vscode.Uri.file(source), () => vscode.Uri.parse(source)]) {
+      try {
+        return await vscode.workspace.openTextDocument(toUri());
+      } catch {
+        // try the next interpretation
+      }
+    }
+  }
+  const active = vscode.window.activeTextEditor?.document;
+  if (active?.languageId === "markdown") {
+    return active;
+  }
+  const visible = vscode.window.visibleTextEditors
+    .map((e) => e.document)
+    .filter((d) => d.languageId === "markdown");
+  if (visible.length === 1) {
+    return visible[0];
+  }
+  const open = vscode.workspace.textDocuments.filter((d) => d.languageId === "markdown");
+  return open.length === 1 ? open[0] : undefined;
 }
 
 /**

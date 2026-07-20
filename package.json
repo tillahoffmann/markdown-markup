@@ -24,6 +24,11 @@
         "category": "Markdown Markup"
       },
       {
+        "command": "markdown-markup.addFromPreview",
+        "title": "Add Comment from Preview",
+        "category": "Markdown Markup"
+      },
+      {
         "command": "markdown-markup.addComment",
         "title": "Add Comment",
         "category": "Markdown Markup"
@@ -105,6 +110,10 @@
         {
           "command": "markdown-markup.prev",
           "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-markup.addFromPreview",
+          "when": "false"
         },
         {
           "command": "markdown-markup.addComment",
@@ -202,6 +211,9 @@
     "markdown.markdownItPlugins": true,
     "markdown.previewStyles": [
       "./media/preview.css"
+    ],
+    "markdown.previewScripts": [
+      "./media/preview-selection.js"
     ]
   },
   "scripts": {
