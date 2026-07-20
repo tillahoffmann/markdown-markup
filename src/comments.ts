@@ -59,7 +59,7 @@ export class MarkupComments implements vscode.Disposable {
       }
       thread.canReply = true;
       thread.contextValue = mark.id; // routed back to us by reply/resolve commands
-      thread.label = mark.kind === "point" ? "Note" : undefined;
+      thread.label = headerLabel(document, mark);
     }
 
     for (const [key, thread] of this.threads) {
@@ -88,6 +88,18 @@ export class MarkupComments implements vscode.Disposable {
     this.threads.clear();
     this.controller.dispose();
   }
+}
+
+const LABEL_MAX = 60;
+
+/** Thread header text: the referenced span for anchored marks, or "Note" for points. */
+function headerLabel(document: vscode.TextDocument, mark: Mark): string {
+  if (mark.kind === "point" || !mark.anchorRange) {
+    return "Note";
+  }
+  const text = document.getText(mark.anchorRange).replace(/\s+/g, " ").trim();
+  const shown = text.length > LABEL_MAX ? text.slice(0, LABEL_MAX - 1).trimEnd() + "…" : text;
+  return `“${shown}”`;
 }
 
 function toComments(mark: Mark): vscode.Comment[] {
