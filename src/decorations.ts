@@ -3,11 +3,13 @@ import { parseDocument } from "./parser";
 
 /**
  * Renders three visual layers for review marks so they read as distinct annotations:
- * - the anchored span (`{==…==}` inner text) gets a warm highlight — what's commented;
+ * - the anchored span (`{==…==}` inner text) gets a highlight — what's commented;
  * - the note itself (`@author: text …`, i.e. the comment's inner text) gets its own
  *   tint + italic so it looks like a margin note, not prose;
- * - the surrounding syntax (`{==`, `==}`, `{>>#id `, `<<}`) is dimmed so it recedes.
- * Colors are low-alpha literals so they work in both light and dark themes.
+ * - the surrounding syntax (`{==`, `==}`, `{>>#id `, `<<}`) is muted so it recedes.
+ * Colors come from theme-contributed color IDs (see contributes.colors in
+ * package.json), which default to the theme's semantic colors and are overridable
+ * via `workbench.colorCustomizations`.
  */
 export class Decorator implements vscode.Disposable {
   private readonly anchor: vscode.TextEditorDecorationType;
@@ -16,18 +18,18 @@ export class Decorator implements vscode.Disposable {
 
   constructor() {
     this.anchor = vscode.window.createTextEditorDecorationType({
-      backgroundColor: "rgba(255, 199, 0, 0.22)",
+      backgroundColor: new vscode.ThemeColor("markdownMarkup.anchorBackground"),
       borderRadius: "2px",
       rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
     });
     this.note = vscode.window.createTextEditorDecorationType({
-      backgroundColor: "rgba(101, 132, 247, 0.13)",
+      backgroundColor: new vscode.ThemeColor("markdownMarkup.noteBackground"),
       fontStyle: "italic",
       borderRadius: "2px",
       rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
     });
     this.syntax = vscode.window.createTextEditorDecorationType({
-      opacity: "0.4",
+      color: new vscode.ThemeColor("markdownMarkup.syntaxForeground"),
       rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
     });
   }
