@@ -1,0 +1,115 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildAnchoredMark,
+  buildPointMark,
+  buildReplySuffix,
+  collectIds,
+  generateId,
+  parseMarks,
+  splitComment,
+} from "../src/format.ts";
+
+test("build then parse an anchored mark round-trips", () => {
+  const s = buildAnchoredMark("token bucket", "a1b2", "till", "is this cap right?");
+  assert.equal(s, "{==token bucket==}{>>#a1b2 @till: is this cap right?<<}");
+
+  const marks = parseMarks(s);
+  assert.equal(marks.length, 1);
+  const [m] = marks;
+  assert.equal(m.kind, "anchored");
+  assert.equal(m.id, "a1b2");
+  assert.equal(m.author, "till");
+  assert.equal(m.body, "is this cap right?");
+  assert.deepEqual(m.replies, []);
+  assert.equal(s.slice(m.anchor!.start, m.anchor!.end), "token bucket");
+  assert.equal(s.slice(m.markStart, m.markEnd), s);
+});
+
+test("point comment parses with no anchor", () => {
+  const s = buildPointMark("e5f6", "till", "add a note about bursts");
+  const marks = parseMarks(s);
+  assert.equal(marks.length, 1);
+  assert.equal(marks[0].kind, "point");
+  assert.equal(marks[0].anchor, undefined);
+  assert.equal(marks[0].body, "add a note about bursts");
+});
+
+test("replies split on ' | ' and each keep their author", () => {
+  const s = "{==x==}{>>#c3d4 @till: q? | @agent: capped at 3 | @till: thanks<<}";
+  const [m] = parseMarks(s);
+  assert.equal(m.author, "till");
+  assert.equal(m.body, "q?");
+  assert.deepEqual(m.replies, [
+    { author: "agent", text: "capped at 3" },
+    { author: "till", text: "thanks" },
+  ]);
+});
+
+test("author labels may contain spaces", () => {
+  const s = buildPointMark("aa11", "Till Faelligen", "note");
+  const [m] = parseMarks(s);
+  assert.equal(m.author, "Till Faelligen");
+  assert.equal(m.body, "note");
+});
+
+test("a body containing ' | ' without an @author is not split", () => {
+  const { author, body, replies } = splitComment("@till: choose a | b | c layout");
+  assert.equal(author, "till");
+  assert.equal(body, "choose a | b | c layout");
+  assert.deepEqual(replies, []);
+});
+
+test("appending a reply suffix produces a parseable thread", () => {
+  const base = buildPointMark("d4e5", "till", "first");
+  const withReply = base.replace("<<}", buildReplySuffix("agent", "second") + "<<}");
+  const [m] = parseMarks(withReply);
+  assert.equal(m.body, "first");
+  assert.deepEqual(m.replies, [{ author: "agent", text: "second" }]);
+});
+
+test("multiple marks are returned in document order", () => {
+  const doc = [
+    "intro",
+    buildAnchoredMark("span one", "0001", "till", "a"),
+    "middle",
+    buildPointMark("0002", "till", "b"),
+    "end",
+  ].join("\n");
+  const marks = parseMarks(doc);
+  assert.deepEqual(
+    marks.map((m) => m.id),
+    ["0001", "0002"],
+  );
+});
+
+test("an anchored comment is not double-counted as a point comment", () => {
+  const doc = buildAnchoredMark("x", "1234", "till", "note");
+  const marks = parseMarks(doc);
+  assert.equal(marks.length, 1);
+  assert.equal(marks[0].kind, "anchored");
+});
+
+test("tolerant of a malformed mark (missing id) — it is skipped", () => {
+  const doc = "text {>> no id here <<} and " + buildPointMark("9999", "till", "ok");
+  const marks = parseMarks(doc);
+  assert.deepEqual(
+    marks.map((m) => m.id),
+    ["9999"],
+  );
+});
+
+test("collectIds gathers every id in the document", () => {
+  const doc =
+    buildAnchoredMark("a", "0001", "till", "x") + "\n" + buildPointMark("0002", "till", "y");
+  assert.deepEqual([...collectIds(doc)].sort(), ["0001", "0002"]);
+});
+
+test("generateId avoids existing ids and is 4 base36 chars by default", () => {
+  const id = generateId(new Set());
+  assert.match(id, /^[0-9a-z]{4}$/);
+  const existing = new Set(["aaaa"]);
+  for (let i = 0; i < 200; i++) {
+    assert.notEqual(generateId(existing), "aaaa");
+  }
+});

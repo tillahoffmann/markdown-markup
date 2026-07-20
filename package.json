@@ -1,0 +1,143 @@
+{
+  "name": "markdown-markup",
+  "displayName": "Markdown Markup",
+  "description": "Leave threaded comments on Markdown through VS Code's native Comments UI, stored inline in the file as CriticMarkup an agent can read.",
+  "version": "0.1.0",
+  "license": "MIT",
+  "publisher": "local",
+  "private": true,
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onLanguage:markdown"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "markdown-markup.comment",
+        "title": "Comment on Selection",
+        "category": "Markdown Markup"
+      },
+      {
+        "command": "markdown-markup.reply",
+        "title": "Reply",
+        "category": "Markdown Markup"
+      },
+      {
+        "command": "markdown-markup.resolve",
+        "title": "Resolve",
+        "category": "Markdown Markup"
+      },
+      {
+        "command": "markdown-markup.next",
+        "title": "Next Mark",
+        "category": "Markdown Markup"
+      },
+      {
+        "command": "markdown-markup.prev",
+        "title": "Previous Mark",
+        "category": "Markdown Markup"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "markdown-markup.comment",
+        "key": "ctrl+alt+m",
+        "mac": "cmd+alt+m",
+        "when": "editorTextFocus && editorLangId == markdown"
+      },
+      {
+        "command": "markdown-markup.next",
+        "key": "ctrl+alt+]",
+        "mac": "cmd+alt+]",
+        "when": "editorTextFocus && editorLangId == markdown"
+      },
+      {
+        "command": "markdown-markup.prev",
+        "key": "ctrl+alt+[",
+        "mac": "cmd+alt+[",
+        "when": "editorTextFocus && editorLangId == markdown"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "markdown-markup.comment",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-markup.next",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-markup.prev",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-markup.reply",
+          "when": "false"
+        },
+        {
+          "command": "markdown-markup.resolve",
+          "when": "false"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "markdown-markup.comment",
+          "when": "editorLangId == markdown && editorHasSelection",
+          "group": "1_modification"
+        }
+      ],
+      "comments/commentThread/context": [
+        {
+          "command": "markdown-markup.reply",
+          "group": "inline",
+          "when": "commentController == markdown-markup"
+        }
+      ],
+      "comments/commentThread/title": [
+        {
+          "command": "markdown-markup.resolve",
+          "group": "inline",
+          "when": "commentController == markdown-markup"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Markdown Markup",
+      "properties": {
+        "markdown-markup.author": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Author label written into new marks. If empty, falls back to `git config user.name`, then `\"me\"`."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "package": "node esbuild.js --production",
+    "check-types": "tsc --noEmit",
+    "lint": "eslint src test",
+    "test": "node --import tsx --test test/*.test.ts",
+    "vscode:prepublish": "npm run check-types && npm run lint && npm run package"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@types/node": "^22.10.0",
+    "@types/vscode": "^1.96.0",
+    "@vscode/vsce": "^3.2.0",
+    "esbuild": "^0.24.0",
+    "eslint": "^9.17.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.18.0"
+  }
+}
