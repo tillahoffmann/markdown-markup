@@ -214,48 +214,32 @@ function rejectReservedSpan(span: string): boolean {
   return false;
 }
 
-async function commentOnSelection(): Promise<void> {
+function commentOnSelection(): void {
   const editor = vscode.window.activeTextEditor;
   if (!editor || editor.document.languageId !== "markdown") {
     return;
   }
   const document = editor.document;
   const selection = editor.selection;
-  // Refuse before prompting so the user isn't asked to type a note we'll reject.
-  if (!selection.isEmpty && rejectReservedSpan(document.getText(selection))) {
-    return;
-  }
-  const text = await vscode.window.showInputBox({
-    prompt: "Add a review note",
-    placeHolder: "Your comment…",
-  });
-  if (text === undefined || text.trim() === "") {
-    return;
-  }
-  if (rejectReservedNote(text.trim())) {
-    return;
-  }
 
-  const author = await resolveAuthor();
-  const id = generateId(collectIds(document.getText()));
-
-  await applyEdit(document, (edit) => {
-    if (!selection.isEmpty) {
-      const span = document.getText(selection);
-      edit.replace(document.uri, selection, buildAnchoredMark(span, id, author, text.trim()));
-    } else {
-      // Snap to the end of the word if mid-word, then pad the mark with single spaces.
-      const docText = document.getText();
-      const at = snapToWordEnd(docText, document.offsetAt(selection.active));
-      const markStr = buildPointMark(id, author, text.trim());
-      edit.insert(document.uri, document.positionAt(at), padInsertion(docText, at, markStr));
+  if (!selection.isEmpty) {
+    if (rejectReservedSpan(document.getText(selection))) {
+      return;
     }
-  });
+    // Anchor to the exact selection; addComment wraps it as an anchored mark.
+    comments.startNewThread(document.uri, new vscode.Range(selection.start, selection.end));
+  } else {
+    // Point comment: snap to the end of the word if mid-word, then open the widget there.
+    const at = snapToWordEnd(document.getText(), document.offsetAt(selection.active));
+    const pos = document.positionAt(at);
+    comments.startNewThread(document.uri, new vscode.Range(pos, pos));
+  }
 }
 
 /**
- * Submit button on an empty thread opened from the gutter "+": turn the thread's
- * range into a new mark. Shown as "Add Comment" (not "Reply").
+ * Submit button on an empty thread — from the gutter "+" or from Cmd/Ctrl+Alt+M
+ * (which opens the native multi-line editor). A non-empty range becomes an
+ * anchored mark; an empty range becomes a point comment at that position.
  */
 async function addComment(replyInfo: vscode.CommentReply): Promise<void> {
   const thread = replyInfo.thread;
@@ -276,13 +260,13 @@ async function addComment(replyInfo: vscode.CommentReply): Promise<void> {
       edit.replace(document.uri, range, buildAnchoredMark(span, newId, author, text));
     } else {
       const docText = document.getText();
-      const line = document.lineAt((range ?? new vscode.Range(0, 0, 0, 0)).start.line);
-      const at = document.offsetAt(line.range.end);
+      const pos = (range ?? new vscode.Range(0, 0, 0, 0)).start;
+      const at = document.offsetAt(pos);
       const markStr = buildPointMark(newId, author, text);
-      edit.insert(document.uri, line.range.end, padInsertion(docText, at, markStr));
+      edit.insert(document.uri, pos, padInsertion(docText, at, markStr));
     }
   });
-  thread.dispose(); // transient "+" thread; reconcile recreates it from the file
+  thread.dispose(); // transient thread; reconcile recreates it from the file
 }
 
 /** Submit button on an existing thread: append a reply to the mark. */
