@@ -79,7 +79,7 @@ function tipHtml(md: MarkdownIt, comment: string): string {
     .map(
       (s) =>
         `<span class="mm-row">` +
-        `<span class="mm-who">${md.utils.escapeHtml(s.author || "unknown")}</span>` +
+        `<span class="mm-who">${md.utils.escapeHtml(s.author || "unknown")}:</span>` +
         `${md.utils.escapeHtml(s.text)}` +
         `</span>`,
     )
