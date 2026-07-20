@@ -236,20 +236,34 @@ async function commentOnSelection(): Promise<void> {
   const document = editor.document;
   const selection = editor.selection;
 
+  // Resolve the target range (and guard an anchored selection).
+  let range: vscode.Range;
   if (!selection.isEmpty) {
     if (rejectReservedSpan(document.getText(selection))) {
       return;
     }
-    // Leave the selection; the add-comment action anchors the new thread to it.
+    range = new vscode.Range(selection.start, selection.end);
   } else {
-    // Point comment: move the cursor to the end of the word so the mark lands there.
+    // Point comment: land at the end of the word under the cursor.
     const at = snapToWordEnd(document.getText(), document.offsetAt(selection.active));
     const pos = document.positionAt(at);
-    editor.selection = new vscode.Selection(pos, pos);
+    range = new vscode.Range(pos, pos);
   }
-  // Drive VS Code's own add-comment action (same as the gutter "+"): it opens the
-  // native multi-line editor AND focuses it. Our addComment submit does the write.
-  await vscode.commands.executeCommand("workbench.action.addComment");
+
+  // The built-in add-comment action reveals an existing thread on the line rather
+  // than creating a new one. So if this line already has a mark, open our own new
+  // thread; otherwise use the native action (which also focuses the editor).
+  const lineHasMark = parseDocument(document).some(
+    (m) => (m.anchorRange ?? m.markRange).start.line === range.start.line,
+  );
+  if (lineHasMark) {
+    comments.startNewThread(document.uri, range);
+  } else {
+    if (selection.isEmpty) {
+      editor.selection = new vscode.Selection(range.start, range.start);
+    }
+    await vscode.commands.executeCommand("workbench.action.addComment");
+  }
 }
 
 /**
