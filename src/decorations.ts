@@ -2,24 +2,32 @@ import * as vscode from "vscode";
 import { parseDocument } from "./parser";
 
 /**
- * Renders the two visual layers for review marks:
- * - anchor spans (`{==…==}` inner text) get a subtle tint so you can see what a
- *   comment is attached to;
- * - the mark syntax itself (`{==`, `==}`, and the whole `{>>…<<}` comment) is
- *   dimmed, since the comment text is shown in the Comments UI, not the buffer.
+ * Renders three visual layers for review marks so they read as distinct annotations:
+ * - the anchored span (`{==…==}` inner text) gets a warm highlight — what's commented;
+ * - the note itself (`@author: text …`, i.e. the comment's inner text) gets its own
+ *   tint + italic so it looks like a margin note, not prose;
+ * - the surrounding syntax (`{==`, `==}`, `{>>#id `, `<<}`) is dimmed so it recedes.
+ * Colors are low-alpha literals so they work in both light and dark themes.
  */
 export class Decorator implements vscode.Disposable {
-  private readonly highlight: vscode.TextEditorDecorationType;
+  private readonly anchor: vscode.TextEditorDecorationType;
+  private readonly note: vscode.TextEditorDecorationType;
   private readonly syntax: vscode.TextEditorDecorationType;
 
   constructor() {
-    this.highlight = vscode.window.createTextEditorDecorationType({
-      backgroundColor: new vscode.ThemeColor("editor.wordHighlightBackground"),
+    this.anchor = vscode.window.createTextEditorDecorationType({
+      backgroundColor: "rgba(255, 199, 0, 0.22)",
+      borderRadius: "2px",
+      rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
+    });
+    this.note = vscode.window.createTextEditorDecorationType({
+      backgroundColor: "rgba(101, 132, 247, 0.13)",
+      fontStyle: "italic",
       borderRadius: "2px",
       rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
     });
     this.syntax = vscode.window.createTextEditorDecorationType({
-      opacity: "0.45",
+      opacity: "0.4",
       rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
     });
   }
@@ -29,22 +37,30 @@ export class Decorator implements vscode.Disposable {
     if (!editor || editor.document.languageId !== "markdown") {
       return;
     }
-    const highlights: vscode.Range[] = [];
-    const dimmed: vscode.Range[] = [];
+    const anchors: vscode.Range[] = [];
+    const notes: vscode.Range[] = [];
+    const syntax: vscode.Range[] = [];
 
     for (const mark of parseDocument(editor.document)) {
+      // The note text (author + body + replies) is always the styled part.
+      notes.push(mark.commentInnerRange);
+
       if (mark.kind === "anchored" && mark.anchorRange) {
-        highlights.push(mark.anchorRange);
-        // Dim `{==` before the span and `==}{>>…<<}` after it; keep the prose bright.
-        dimmed.push(new vscode.Range(mark.markRange.start, mark.anchorRange.start));
-        dimmed.push(new vscode.Range(mark.anchorRange.end, mark.markRange.end));
+        anchors.push(mark.anchorRange);
+        // `{==` before the span, then `==}{>>#id ` between span and note, then `<<}`.
+        syntax.push(new vscode.Range(mark.markRange.start, mark.anchorRange.start));
+        syntax.push(new vscode.Range(mark.anchorRange.end, mark.commentInnerRange.start));
+        syntax.push(new vscode.Range(mark.commentInnerRange.end, mark.markRange.end));
       } else {
-        dimmed.push(mark.markRange);
+        // `{>>#id ` before the note, then `<<}` after.
+        syntax.push(new vscode.Range(mark.markRange.start, mark.commentInnerRange.start));
+        syntax.push(new vscode.Range(mark.commentInnerRange.end, mark.markRange.end));
       }
     }
 
-    editor.setDecorations(this.highlight, highlights);
-    editor.setDecorations(this.syntax, dimmed);
+    editor.setDecorations(this.anchor, anchors);
+    editor.setDecorations(this.note, notes);
+    editor.setDecorations(this.syntax, syntax);
   }
 
   /** Refresh every visible markdown editor (e.g. after an edit or on activation). */
@@ -55,7 +71,8 @@ export class Decorator implements vscode.Disposable {
   }
 
   dispose(): void {
-    this.highlight.dispose();
+    this.anchor.dispose();
+    this.note.dispose();
     this.syntax.dispose();
   }
 }
