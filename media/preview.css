@@ -14,12 +14,15 @@
   padding: 0 1px;
 }
 
-/* Comment indicator: the highlight hue at full opacity. Sits before the text,
-   vertically centered; spacing/anti-wrap comes from the &nbsp; in the markup. */
-.mm-dot {
+/* Comment indicator as generated content (the highlight hue at full opacity): no
+   whitespace between the dot and the first word, so word-wrap can't split them.
+   The gap is a margin, which is not a line-break opportunity. */
+.mm-anchor::before {
+  content: "\25CF";
   color: #ffe440;
   font-size: 0.7em;
   vertical-align: middle;
+  margin-right: 3px;
 }
 
 /* No opacity here: opacity < 1 forms a stacking context that would trap .mm-tip

@@ -58,7 +58,7 @@ function pushHtml(state: InlineState, html: string): void {
 function anchorHtml(md: MarkdownIt, span: string, comment: string): string {
   return (
     `<span class="mm-mark">` +
-    `<span class="mm-anchor"><span class="mm-dot">●</span>&nbsp;${renderInline(md, span)}</span>` +
+    `<span class="mm-anchor">${renderInline(md, span)}</span>` +
     tipHtml(md, comment) +
     `</span>`
   );
