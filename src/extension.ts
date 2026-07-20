@@ -235,35 +235,36 @@ async function commentOnSelection(): Promise<void> {
   }
   const document = editor.document;
   const selection = editor.selection;
-
-  // Resolve the target range (and guard an anchored selection).
-  let range: vscode.Range;
-  if (!selection.isEmpty) {
-    if (rejectReservedSpan(document.getText(selection))) {
-      return;
-    }
-    range = new vscode.Range(selection.start, selection.end);
-  } else {
-    // Point comment: land at the end of the word under the cursor.
-    const at = snapToWordEnd(document.getText(), document.offsetAt(selection.active));
-    const pos = document.positionAt(at);
-    range = new vscode.Range(pos, pos);
+  // Refuse before prompting so we don't ask for a note we'll reject.
+  if (!selection.isEmpty && rejectReservedSpan(document.getText(selection))) {
+    return;
+  }
+  // A single-line input box: unlike the native comment widget it always takes
+  // focus and never coalesces with an existing thread on the line, so a second
+  // comment on the same line works consistently (at the cost of no wrapping —
+  // use the gutter "+" for the multi-line editor).
+  const text = await vscode.window.showInputBox({
+    prompt: "Add a review note",
+    placeHolder: "Your comment…",
+  });
+  if (text === undefined || text.trim() === "" || rejectReservedNote(text.trim())) {
+    return;
   }
 
-  // The built-in add-comment action reveals an existing thread on the line rather
-  // than creating a new one. So if this line already has a mark, open our own new
-  // thread; otherwise use the native action (which also focuses the editor).
-  const lineHasMark = parseDocument(document).some(
-    (m) => (m.anchorRange ?? m.markRange).start.line === range.start.line,
-  );
-  if (lineHasMark) {
-    comments.startNewThread(document.uri, range);
-  } else {
-    if (selection.isEmpty) {
-      editor.selection = new vscode.Selection(range.start, range.start);
+  const author = await resolveAuthor();
+  const id = generateId(collectIds(document.getText()));
+  await applyEdit(document, (edit) => {
+    if (!selection.isEmpty) {
+      const span = document.getText(selection);
+      edit.replace(document.uri, selection, buildAnchoredMark(span, id, author, text.trim()));
+    } else {
+      // Point comment: snap to the end of the word if mid-word, then pad with spaces.
+      const docText = document.getText();
+      const at = snapToWordEnd(docText, document.offsetAt(selection.active));
+      const markStr = buildPointMark(id, author, text.trim());
+      edit.insert(document.uri, document.positionAt(at), padInsertion(docText, at, markStr));
     }
-    await vscode.commands.executeCommand("workbench.action.addComment");
-  }
+  });
 }
 
 /**
