@@ -93,18 +93,6 @@ export class MarkupComments implements vscode.Disposable {
     }
   }
 
-  /**
-   * Open an empty, expanded comment thread at `range` so the user types in the
-   * native multi-line comment editor (which wraps). Submitting hits the "Add
-   * Comment" button → the addComment command, same as the gutter "+". The thread
-   * is transient: addComment disposes it and reconcile recreates it from the file.
-   */
-  startNewThread(uri: vscode.Uri, range: vscode.Range): void {
-    const thread = this.controller.createCommentThread(uri, range, []);
-    thread.canReply = true;
-    thread.collapsibleState = vscode.CommentThreadCollapsibleState.Expanded;
-  }
-
   /** Drop all threads belonging to a document (e.g. when it closes). */
   disposeForUri(uri: vscode.Uri): void {
     const prefix = uri.toString() + "#";

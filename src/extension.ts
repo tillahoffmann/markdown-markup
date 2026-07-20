@@ -67,14 +67,6 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("markdown-markup.deleteComment", deleteComment),
     vscode.commands.registerCommand("markdown-markup.next", () => jump(1)),
     vscode.commands.registerCommand("markdown-markup.prev", () => jump(-1)),
-    vscode.commands.registerCommand("markdown-markup.debugCommentCommands", async () => {
-      const all = await vscode.commands.getCommands(true);
-      const list = all.filter((c) => /comment/i.test(c)).sort();
-      await vscode.env.clipboard.writeText(list.join("\n"));
-      void vscode.window.showInformationMessage(
-        `Markdown Markup: ${list.length} comment-related command ids copied to clipboard.`,
-      );
-    }),
 
     // Editor hover over a mark with clickable Reply/Edit/Resolve command links.
     vscode.commands.registerCommand("markdown-markup.replyFromHover", replyFromHover),
@@ -222,7 +214,7 @@ function rejectReservedSpan(span: string): boolean {
   return false;
 }
 
-function commentOnSelection(): void {
+async function commentOnSelection(): Promise<void> {
   const editor = vscode.window.activeTextEditor;
   if (!editor || editor.document.languageId !== "markdown") {
     return;
@@ -234,39 +226,16 @@ function commentOnSelection(): void {
     if (rejectReservedSpan(document.getText(selection))) {
       return;
     }
-    // Anchor to the exact selection; addComment wraps it as an anchored mark.
-    comments.startNewThread(document.uri, new vscode.Range(selection.start, selection.end));
+    // Leave the selection; the add-comment action anchors the new thread to it.
   } else {
-    // Point comment: snap to the end of the word if mid-word, then open the widget there.
+    // Point comment: move the cursor to the end of the word so the mark lands there.
     const at = snapToWordEnd(document.getText(), document.offsetAt(selection.active));
     const pos = document.positionAt(at);
-    comments.startNewThread(document.uri, new vscode.Range(pos, pos));
+    editor.selection = new vscode.Selection(pos, pos);
   }
-  void focusNewCommentBox();
-}
-
-/**
- * Move focus into the just-opened comment editor. Programmatically created threads
- * don't reliably auto-focus, so drive VS Code's "Focus Comment on Current Line"
- * command (added in 1.94; our thread is on the cursor line). The id is discovered
- * at runtime to avoid guessing; falls back to next-thread navigation.
- */
-async function focusNewCommentBox(): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 30)); // let the thread render
-  const all = await vscode.commands.getCommands(true);
-  const focusCmd =
-    all.find((c) => /focusComment.*CurrentLine/i.test(c)) ?? all.find((c) => /focusComment/i.test(c));
-  for (const cmd of [focusCmd, "editor.action.nextCommentThreadAction"]) {
-    if (!cmd) {
-      continue;
-    }
-    try {
-      await vscode.commands.executeCommand(cmd);
-      return;
-    } catch {
-      /* try the next candidate */
-    }
-  }
+  // Drive VS Code's own add-comment action (same as the gutter "+"): it opens the
+  // native multi-line editor AND focuses it. Our addComment submit does the write.
+  await vscode.commands.executeCommand("workbench.action.addComment");
 }
 
 /**
