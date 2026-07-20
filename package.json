@@ -2,7 +2,7 @@
   "name": "markdown-markup",
   "displayName": "Markdown Markup",
   "description": "Leave threaded comments on Markdown through VS Code's native Comments UI, stored inline in the file as CriticMarkup an agent can read.",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "license": "MIT",
   "publisher": "local",
   "private": true,
@@ -202,27 +202,17 @@
     "colors": [
       {
         "id": "markdownMarkup.anchorBackground",
-        "description": "Editor: background of an anchored review span (the commented text).",
+        "description": "Editor: highlighter background of an anchored review span (like ==highlighted== text).",
         "defaults": {
-          "dark": "editor.findMatchHighlightBackground",
-          "light": "editor.findMatchHighlightBackground",
-          "highContrast": "editor.findMatchHighlightBackground",
-          "highContrastLight": "editor.findMatchHighlightBackground"
+          "dark": "#ffe4402e",
+          "light": "#ffe44073",
+          "highContrast": "#ffe44059",
+          "highContrastLight": "#ffe44080"
         }
       },
       {
-        "id": "markdownMarkup.noteBackground",
-        "description": "Editor: background of the review note text.",
-        "defaults": {
-          "dark": "editor.rangeHighlightBackground",
-          "light": "editor.rangeHighlightBackground",
-          "highContrast": "editor.rangeHighlightBackground",
-          "highContrastLight": "editor.rangeHighlightBackground"
-        }
-      },
-      {
-        "id": "markdownMarkup.syntaxForeground",
-        "description": "Editor: foreground of review-mark syntax ({== ==}, {>> <<}, #id).",
+        "id": "markdownMarkup.commentForeground",
+        "description": "Editor: color of the review comment ({>> <<}), styled muted like a <!-- --> comment.",
         "defaults": {
           "dark": "descriptionForeground",
           "light": "descriptionForeground",
