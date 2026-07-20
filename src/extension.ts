@@ -68,13 +68,11 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("markdown-markup.next", () => jump(1)),
     vscode.commands.registerCommand("markdown-markup.prev", () => jump(-1)),
 
-    // MOCK ONLY: preview of an editor hover with command-link actions (option 2).
-    vscode.commands.registerCommand("markdown-markup.hoverMock", () => {
-      void vscode.window.showInformationMessage(
-        "Markdown Markup: hover actions are just a mockup — not wired up yet.",
-      );
-    }),
-    vscode.languages.registerHoverProvider("markdown", { provideHover: mockHover }),
+    // Editor hover over a mark with clickable Reply/Edit/Resolve command links.
+    vscode.commands.registerCommand("markdown-markup.replyFromHover", replyFromHover),
+    vscode.commands.registerCommand("markdown-markup.editFromHover", editFromHover),
+    vscode.commands.registerCommand("markdown-markup.resolveFromHover", resolveFromHover),
+    vscode.languages.registerHoverProvider("markdown", { provideHover: markHover }),
 
     vscode.workspace.onDidChangeTextDocument((e) => {
       if (applying || e.document.languageId !== "markdown") {
@@ -114,12 +112,20 @@ export function deactivate(): void {
 
 // --- Commands ---------------------------------------------------------------
 
+// Hover command links carry only what a hover knows: which mark, in which file.
+type HoverTarget = { uri: string; id: string };
+const HOVER_COMMANDS = [
+  "markdown-markup.replyFromHover",
+  "markdown-markup.editFromHover",
+  "markdown-markup.resolveFromHover",
+];
+
 /**
- * MOCK ONLY — a non-functional preview of "option 2": hovering a mark shows the
- * thread plus clickable Reply/Resolve/Edit command links (they just toast for now).
- * Remove or wire the links to the real commands to make it functional.
+ * Editor hover over a mark: shows the thread plus clickable Reply/Edit/Resolve
+ * command links (option 2). The links carry the mark id + document uri so the
+ * commands can act without a Comments-API thread object.
  */
-function mockHover(
+function markHover(
   document: vscode.TextDocument,
   position: vscode.Position,
 ): vscode.Hover | undefined {
@@ -130,12 +136,58 @@ function mockHover(
   const rows = [{ author: mark.author, text: mark.body }, ...mark.replies]
     .map((s) => `**${s.author || "unknown"}:** ${s.text}`)
     .join("  \n");
-  const action = "command:markdown-markup.hoverMock";
-  const md = new vscode.MarkdownString(
-    `${rows}\n\n[Reply](${action}) &nbsp;·&nbsp; [Resolve](${action}) &nbsp;·&nbsp; [Edit](${action})`,
-  );
-  md.isTrusted = { enabledCommands: ["markdown-markup.hoverMock"] };
+  const args = encodeURIComponent(JSON.stringify([{ uri: document.uri.toString(), id: mark.id }]));
+  const link = (cmd: string, label: string) => `[${label}](command:${cmd}?${args})`;
+  const actions = [
+    link("markdown-markup.replyFromHover", "Reply"),
+    link("markdown-markup.editFromHover", "Edit"),
+    link("markdown-markup.resolveFromHover", "Resolve"),
+  ].join(" &nbsp;·&nbsp; ");
+
+  const md = new vscode.MarkdownString(`${rows}\n\n${actions}`);
+  md.isTrusted = { enabledCommands: HOVER_COMMANDS };
   return new vscode.Hover(md, mark.anchorRange ?? mark.markRange);
+}
+
+/** Reply to a mark from its hover link: prompt, then append. */
+async function replyFromHover(target: HoverTarget): Promise<void> {
+  const document = await vscode.workspace.openTextDocument(vscode.Uri.parse(target.uri));
+  const mark = parseDocument(document).find((m) => m.id === target.id);
+  if (!mark) {
+    return;
+  }
+  const text = await vscode.window.showInputBox({ prompt: "Reply", placeHolder: "Your reply…" });
+  if (text === undefined || text.trim() === "" || rejectReservedNote(text.trim())) {
+    return;
+  }
+  const author = await resolveAuthor();
+  await applyEdit(document, (edit) => {
+    edit.insert(document.uri, mark.commentInnerRange.end, buildReplySuffix(author, text.trim()));
+  });
+}
+
+/** Edit the head note of a mark from its hover link: prompt prefilled, then rewrite. */
+async function editFromHover(target: HoverTarget): Promise<void> {
+  const document = await vscode.workspace.openTextDocument(vscode.Uri.parse(target.uri));
+  const mark = parseDocument(document).find((m) => m.id === target.id);
+  if (!mark) {
+    return;
+  }
+  const text = await vscode.window.showInputBox({ prompt: "Edit comment", value: mark.body });
+  if (text === undefined || rejectReservedNote(text.trim())) {
+    return;
+  }
+  const segments = markSegments(mark);
+  segments[0] = { ...segments[0], text: text.trim() };
+  await applyEdit(document, (edit) => {
+    edit.replace(document.uri, mark.commentInnerRange, buildCommentInner(segments));
+  });
+}
+
+/** Resolve a mark from its hover link. */
+async function resolveFromHover(target: HoverTarget): Promise<void> {
+  const document = await vscode.workspace.openTextDocument(vscode.Uri.parse(target.uri));
+  await resolveMarkById(document, target.id);
 }
 
 /** Warn and return true if the note text would break the grammar when written. */
@@ -370,15 +422,18 @@ async function resolve(thread: vscode.CommentThread): Promise<void> {
     return;
   }
   const document = await vscode.workspace.openTextDocument(thread.uri);
+  await resolveMarkById(document, id);
+}
+
+/** Remove a mark by id: unwrap the anchored prose, or delete a point mark (with whitespace collapse). */
+async function resolveMarkById(document: vscode.TextDocument, id: string): Promise<void> {
   const mark = parseDocument(document).find((m) => m.id === id);
   if (!mark) {
-    thread.dispose();
     return;
   }
   await applyEdit(document, (edit) => {
     if (mark.kind === "anchored" && mark.anchorRange) {
-      const span = document.getText(mark.anchorRange);
-      edit.replace(document.uri, mark.markRange, span);
+      edit.replace(document.uri, mark.markRange, document.getText(mark.anchorRange));
     } else {
       removePointMark(document, mark, edit);
     }
