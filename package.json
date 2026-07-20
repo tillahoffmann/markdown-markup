@@ -122,12 +122,10 @@
     "configurationDefaults": {
       "comments.openView": "file"
     },
-    "markdown": {
-      "markdownItPlugins": true,
-      "previewStyles": [
-        "./media/preview.css"
-      ]
-    }
+    "markdown.markdownItPlugins": true,
+    "markdown.previewStyles": [
+      "./media/preview.css"
+    ]
   },
   "scripts": {
     "compile": "node esbuild.js",
