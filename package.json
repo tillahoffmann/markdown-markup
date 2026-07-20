@@ -24,6 +24,11 @@
         "category": "Markdown Markup"
       },
       {
+        "command": "markdown-markup.addComment",
+        "title": "Add Comment",
+        "category": "Markdown Markup"
+      },
+      {
         "command": "markdown-markup.reply",
         "title": "Reply",
         "category": "Markdown Markup"
@@ -31,7 +36,20 @@
       {
         "command": "markdown-markup.resolve",
         "title": "Resolve",
-        "category": "Markdown Markup"
+        "category": "Markdown Markup",
+        "icon": "$(check)"
+      },
+      {
+        "command": "markdown-markup.editComment",
+        "title": "Edit Comment",
+        "category": "Markdown Markup",
+        "icon": "$(pencil)"
+      },
+      {
+        "command": "markdown-markup.deleteComment",
+        "title": "Delete Comment",
+        "category": "Markdown Markup",
+        "icon": "$(trash)"
       },
       {
         "command": "markdown-markup.next",
@@ -79,11 +97,23 @@
           "when": "editorLangId == markdown"
         },
         {
+          "command": "markdown-markup.addComment",
+          "when": "false"
+        },
+        {
           "command": "markdown-markup.reply",
           "when": "false"
         },
         {
           "command": "markdown-markup.resolve",
+          "when": "false"
+        },
+        {
+          "command": "markdown-markup.editComment",
+          "when": "false"
+        },
+        {
+          "command": "markdown-markup.deleteComment",
           "when": "false"
         }
       ],
@@ -96,15 +126,32 @@
       ],
       "comments/commentThread/context": [
         {
+          "command": "markdown-markup.addComment",
+          "group": "inline",
+          "when": "commentController == markdown-markup && commentThreadIsEmpty"
+        },
+        {
           "command": "markdown-markup.reply",
           "group": "inline",
-          "when": "commentController == markdown-markup"
+          "when": "commentController == markdown-markup && !commentThreadIsEmpty"
         }
       ],
       "comments/commentThread/title": [
         {
           "command": "markdown-markup.resolve",
           "group": "inline",
+          "when": "commentController == markdown-markup && !commentThreadIsEmpty"
+        }
+      ],
+      "comments/comment/title": [
+        {
+          "command": "markdown-markup.editComment",
+          "group": "inline@1",
+          "when": "commentController == markdown-markup"
+        },
+        {
+          "command": "markdown-markup.deleteComment",
+          "group": "inline@2",
           "when": "commentController == markdown-markup"
         }
       ]

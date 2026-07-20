@@ -50,8 +50,11 @@ export function activate(context: vscode.ExtensionContext) {
 
   context.subscriptions.push(
     vscode.commands.registerCommand("markdown-markup.comment", commentOnSelection),
+    vscode.commands.registerCommand("markdown-markup.addComment", addComment),
     vscode.commands.registerCommand("markdown-markup.reply", reply),
     vscode.commands.registerCommand("markdown-markup.resolve", resolve),
+    vscode.commands.registerCommand("markdown-markup.editComment", editComment),
+    vscode.commands.registerCommand("markdown-markup.deleteComment", deleteComment),
     vscode.commands.registerCommand("markdown-markup.next", () => jump(1)),
     vscode.commands.registerCommand("markdown-markup.prev", () => jump(-1)),
 
@@ -122,11 +125,10 @@ async function commentOnSelection(): Promise<void> {
 }
 
 /**
- * Submit button in a thread's reply box. When the thread already maps to a mark
- * (`contextValue` = its id) we append a reply; when it's a fresh thread opened by
- * the gutter "+", we create a new mark from the thread's range.
+ * Submit button on an empty thread opened from the gutter "+": turn the thread's
+ * range into a new mark. Shown as "Add Comment" (not "Reply").
  */
-async function reply(replyInfo: vscode.CommentReply): Promise<void> {
+async function addComment(replyInfo: vscode.CommentReply): Promise<void> {
   const thread = replyInfo.thread;
   const text = replyInfo.text.trim();
   if (!text) {
@@ -134,20 +136,6 @@ async function reply(replyInfo: vscode.CommentReply): Promise<void> {
   }
   const document = await vscode.workspace.openTextDocument(thread.uri);
   const author = await resolveAuthor();
-  const id = typeof thread.contextValue === "string" ? thread.contextValue : undefined;
-
-  if (id) {
-    const mark = parseDocument(document).find((m) => m.id === id);
-    if (!mark) {
-      return;
-    }
-    await applyEdit(document, (edit) => {
-      edit.insert(document.uri, mark.commentInnerRange.end, buildReplySuffix(author, text));
-    });
-    return;
-  }
-
-  // Created from the gutter "+": turn the thread's range into a new mark.
   const newId = generateId(collectIds(document.getText()));
   const range = thread.range;
   await applyEdit(document, (edit) => {
@@ -160,6 +148,34 @@ async function reply(replyInfo: vscode.CommentReply): Promise<void> {
     }
   });
   thread.dispose(); // transient "+" thread; reconcile recreates it from the file
+}
+
+/** Submit button on an existing thread: append a reply to the mark. */
+async function reply(replyInfo: vscode.CommentReply): Promise<void> {
+  const thread = replyInfo.thread;
+  const text = replyInfo.text.trim();
+  const id = typeof thread.contextValue === "string" ? thread.contextValue : undefined;
+  if (!text || !id) {
+    return;
+  }
+  const document = await vscode.workspace.openTextDocument(thread.uri);
+  const author = await resolveAuthor();
+  const mark = parseDocument(document).find((m) => m.id === id);
+  if (!mark) {
+    return;
+  }
+  await applyEdit(document, (edit) => {
+    edit.insert(document.uri, mark.commentInnerRange.end, buildReplySuffix(author, text));
+  });
+}
+
+// Visual-only stubs — the buttons render now; the file-rewrite logic comes later.
+async function editComment(): Promise<void> {
+  await vscode.window.showInformationMessage("Editing comments isn't wired up yet.");
+}
+
+async function deleteComment(): Promise<void> {
+  await vscode.window.showInformationMessage("Deleting comments isn't wired up yet.");
 }
 
 /**
