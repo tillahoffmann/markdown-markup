@@ -6,17 +6,18 @@
   cursor: help;
 }
 
+/* Same highlight color as the editor: the contributed markdownMarkup.anchorBackground
+   (exposed to the webview as a --vscode-* variable), falling back to its literal. */
 .mm-anchor {
-  background-color: var(--vscode-editor-wordHighlightBackground, rgba(255, 209, 102, 0.35));
+  background-color: var(--vscode-markdownMarkup-anchorBackground, #ffe4404d);
   border-radius: 2px;
   padding: 0 1px;
 }
 
-/* Comment indicator: sits before the highlighted text, vertically centered.
-   Spacing comes from the &nbsp; in the markup (which also stops the dot wrapping
-   onto its own line), so no margin here. */
+/* Comment indicator: the highlight hue at full opacity. Sits before the text,
+   vertically centered; spacing/anti-wrap comes from the &nbsp; in the markup. */
 .mm-dot {
-  color: var(--vscode-editorWarning-foreground, #d7a300);
+  color: #ffe440;
   font-size: 0.7em;
   vertical-align: middle;
 }

@@ -26,9 +26,9 @@ your notes by editing the raw text.
 ## Usage
 
 - **Comment:** select a phrase → `Cmd/Ctrl+Alt+M` (or right-click → *Comment on Selection*),
-  which opens the native multi-line comment editor focused at your selection. With no
-  selection you get a point comment at the end of the word under the cursor. The gutter
-  **`+`** works too.
+  type your note in the input box. With no selection you get a point comment at the end
+  of the word under the cursor. Prefer a multi-line, wrapping editor? Use the gutter **`+`**,
+  which opens VS Code's native comment widget.
 - **Reply / Edit / Delete:** use the buttons on a thread and its comments (reply box,
   ✎ edit, 🗑 delete), or the **hover** actions below.
 - **Resolve:** the ✓ **Resolve** button in a thread's header removes its marks (keeping
