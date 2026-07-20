@@ -25,23 +25,42 @@
   font-size: 0.9em;
 }
 
-/* Hover bubble showing the thread. Pure CSS via the data-mm-tip attribute. */
-.mm-mark:hover::after {
-  content: attr(data-mm-tip);
+/* Hover tooltip showing the thread, one message per row. */
+.mm-tip {
+  display: none;
   position: absolute;
   left: 0;
   top: 1.6em;
   z-index: 20;
+  min-width: 160px;
   max-width: 340px;
   width: max-content;
-  white-space: pre-wrap;
   background-color: var(--vscode-editorHoverWidget-background, #252526);
   color: var(--vscode-editorHoverWidget-foreground, #cccccc);
   border: 1px solid var(--vscode-editorHoverWidget-border, #454545);
   border-radius: 4px;
   padding: 6px 9px;
   font-size: 0.85em;
-  line-height: 1.35;
+  line-height: 1.4;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-  pointer-events: none;
+  cursor: default;
+}
+
+.mm-mark:hover .mm-tip {
+  display: block;
+}
+
+/* One message per line, author name bold, so different people are distinct. */
+.mm-row {
+  display: block;
+}
+
+.mm-row + .mm-row {
+  margin-top: 4px;
+}
+
+.mm-who {
+  font-weight: 600;
+  margin-right: 5px;
+  color: var(--vscode-editorHoverWidget-foreground, #cccccc);
 }

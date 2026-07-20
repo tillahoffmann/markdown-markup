@@ -57,24 +57,34 @@ function pushHtml(state: InlineState, html: string): void {
 
 function anchorHtml(md: MarkdownIt, span: string, comment: string): string {
   return (
-    `<span class="mm-mark" data-mm-tip="${md.utils.escapeHtml(tipText(comment))}">` +
+    `<span class="mm-mark">` +
     `<span class="mm-anchor"><span class="mm-dot">●</span>${md.utils.escapeHtml(span)}</span>` +
+    tipHtml(md, comment) +
     `</span>`
   );
 }
 
 function pointHtml(md: MarkdownIt, comment: string): string {
-  return `<span class="mm-mark mm-point" data-mm-tip="${md.utils.escapeHtml(tipText(comment))}">💬</span>`;
+  return `<span class="mm-mark mm-point">💬${tipHtml(md, comment)}</span>`;
 }
 
-/** One-line rendering of a thread for the hover bubble: "author: body · author: reply". */
-function tipText(comment: string): string {
+/**
+ * Hover tooltip for a thread: one row per message, each with the author's name
+ * (bold) and their text — so different people land on different lines.
+ */
+function tipHtml(md: MarkdownIt, comment: string): string {
   const { author, body, replies } = splitComment(comment);
-  const parts = [
-    `${author || "unknown"}: ${body}`,
-    ...replies.map((r) => `${r.author || "unknown"}: ${r.text}`),
-  ];
-  return parts.join("  ·  ");
+  const segments = [{ author, text: body }, ...replies];
+  const rows = segments
+    .map(
+      (s) =>
+        `<span class="mm-row">` +
+        `<span class="mm-who">${md.utils.escapeHtml(s.author || "unknown")}</span>` +
+        `${md.utils.escapeHtml(s.text)}` +
+        `</span>`,
+    )
+    .join("");
+  return `<span class="mm-tip">${rows}</span>`;
 }
 
 // Minimal structural types for the bits of markdown-it we touch (it is provided by
