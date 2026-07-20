@@ -14,11 +14,9 @@
   padding: 0 1px;
 }
 
-/* Comment indicator as generated content (the highlight hue at full opacity): no
-   whitespace between the dot and the first word, so word-wrap can't split them.
-   The gap is a margin, which is not a line-break opportunity. */
-.mm-anchor::before {
-  content: "\25CF";
+/* Comment indicator. A WORD JOINER in the markup (see preview.ts) glues it to the
+   first word so word-wrap can't strand it; the gap here is a margin. */
+.mm-dot {
   color: #ff0000; /* TEMP: diagnostic red — confirm the preview picks up new CSS */
   font-size: 0.7em;
   vertical-align: middle;
