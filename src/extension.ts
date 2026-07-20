@@ -137,15 +137,17 @@ function markHover(
     .map((s) => `**${s.author || "unknown"}:** ${s.text}`)
     .join("  \n");
   const args = encodeURIComponent(JSON.stringify([{ uri: document.uri.toString(), id: mark.id }]));
-  const link = (cmd: string, label: string) => `[${label}](command:${cmd}?${args})`;
+  const link = (cmd: string, icon: string, label: string) =>
+    `[$(${icon}) ${label}](command:${cmd}?${args})`;
   const actions = [
-    link("markdown-markup.replyFromHover", "Reply"),
-    link("markdown-markup.editFromHover", "Edit"),
-    link("markdown-markup.resolveFromHover", "Resolve"),
+    link("markdown-markup.replyFromHover", "reply", "Reply"),
+    link("markdown-markup.editFromHover", "pencil", "Edit"),
+    link("markdown-markup.resolveFromHover", "check", "Resolve"),
   ].join(" &nbsp;·&nbsp; ");
 
   const md = new vscode.MarkdownString(`${rows}\n\n${actions}`);
   md.isTrusted = { enabledCommands: HOVER_COMMANDS };
+  md.supportThemeIcons = true; // render $(reply) etc. as codicons
   return new vscode.Hover(md, mark.anchorRange ?? mark.markRange);
 }
 

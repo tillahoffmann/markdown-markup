@@ -2,7 +2,7 @@
   "name": "markdown-markup",
   "displayName": "Markdown Markup",
   "description": "Leave threaded comments on Markdown through VS Code's native Comments UI, stored inline in the file as CriticMarkup an agent can read.",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "license": "MIT",
   "publisher": "local",
   "private": true,
@@ -204,20 +204,20 @@
         "id": "markdownMarkup.anchorBackground",
         "description": "Editor: background of an anchored review span (the commented text).",
         "defaults": {
-          "dark": "editor.wordHighlightBackground",
-          "light": "editor.wordHighlightBackground",
-          "highContrast": "editor.wordHighlightBackground",
-          "highContrastLight": "editor.wordHighlightBackground"
+          "dark": "editor.findMatchHighlightBackground",
+          "light": "editor.findMatchHighlightBackground",
+          "highContrast": "editor.findMatchHighlightBackground",
+          "highContrastLight": "editor.findMatchHighlightBackground"
         }
       },
       {
         "id": "markdownMarkup.noteBackground",
         "description": "Editor: background of the review note text.",
         "defaults": {
-          "dark": "editor.wordHighlightStrongBackground",
-          "light": "editor.wordHighlightStrongBackground",
-          "highContrast": "editor.wordHighlightStrongBackground",
-          "highContrastLight": "editor.wordHighlightStrongBackground"
+          "dark": "editor.rangeHighlightBackground",
+          "light": "editor.rangeHighlightBackground",
+          "highContrast": "editor.rangeHighlightBackground",
+          "highContrastLight": "editor.rangeHighlightBackground"
         }
       },
       {
