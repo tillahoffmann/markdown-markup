@@ -43,8 +43,9 @@ view, so an extension can't relocate it). To move it to the **secondary sidebar*
 1. Show the secondary sidebar: `View → Appearance → Secondary Side Bar` (`Cmd/Ctrl+Alt+B`).
 2. **Drag the `Comments` view tab** into it. VS Code remembers this placement.
 
-The extension defaults `comments.openView` to `"file"` so the list reveals itself
-whenever the open file has comments.
+The extension defaults `comments.openView` to `"never"` so the Comments view stays
+closed until you open it — it won't pop back open each time you add a comment. Set
+it to `"file"` if you'd prefer it to reveal itself whenever the open file has comments.
 
 ## Markdown preview
 
