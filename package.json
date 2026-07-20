@@ -202,6 +202,9 @@
     "markdown.markdownItPlugins": true,
     "markdown.previewStyles": [
       "./media/preview.css"
+    ],
+    "markdown.previewScripts": [
+      "./media/preview-tooltip.js"
     ]
   },
   "scripts": {
