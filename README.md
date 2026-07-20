@@ -35,6 +35,24 @@ your notes by editing the raw text.
 The author label comes from `markdown-markup.author`; if unset it falls back to
 `git config user.name`, then `"me"`. Author labels may contain spaces.
 
+## Comments in the secondary sidebar
+
+The threaded Comments list lives in the bottom panel by default (it's a core VS Code
+view, so an extension can't relocate it). To move it to the **secondary sidebar**:
+
+1. Show the secondary sidebar: `View → Appearance → Secondary Side Bar` (`Cmd/Ctrl+Alt+B`).
+2. **Drag the `Comments` view tab** into it. VS Code remembers this placement.
+
+The extension defaults `comments.openView` to `"file"` so the list reveals itself
+whenever the open file has comments.
+
+## Markdown preview
+
+Marks render in VS Code's built-in Markdown preview (read-only): anchored spans are
+highlighted, the raw `{== >> <<}` syntax is hidden, and hovering a mark shows the
+thread in a bubble. You still author and resolve comments in the editor — the preview
+is a sandboxed webview that can't write back to the file, so it stays display-only.
+
 ## Development
 
 ```bash

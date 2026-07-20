@@ -11,6 +11,7 @@ import {
 import { parseDocument, type Mark } from "./parser";
 import { MarkupComments } from "./comments";
 import { Decorator } from "./decorations";
+import { extendMarkdownIt } from "./preview";
 
 const execFileAsync = promisify(execFile);
 const DEBOUNCE_MS = 150;
@@ -25,7 +26,7 @@ let applying = false;
 // Cached author label; invalidated when the setting changes.
 let cachedAuthor: string | undefined;
 
-export function activate(context: vscode.ExtensionContext): void {
+export function activate(context: vscode.ExtensionContext) {
   comments = new MarkupComments();
   decorator = new Decorator();
   context.subscriptions.push(comments, decorator);
@@ -80,6 +81,9 @@ export function activate(context: vscode.ExtensionContext): void {
       }
     }),
   );
+
+  // Exposed to VS Code's built-in Markdown preview (contributes.markdown.markdownItPlugins).
+  return { extendMarkdownIt };
 }
 
 export function deactivate(): void {

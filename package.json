@@ -118,6 +118,15 @@
           "markdownDescription": "Author label written into new marks. If empty, falls back to `git config user.name`, then `\"me\"`."
         }
       }
+    },
+    "configurationDefaults": {
+      "comments.openView": "file"
+    },
+    "markdown": {
+      "markdownItPlugins": true,
+      "previewStyles": [
+        "./media/preview.css"
+      ]
     }
   },
   "scripts": {

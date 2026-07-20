@@ -3,6 +3,18 @@
 All notable changes to the **Markdown Markup** extension are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Added
+
+- Read-only rendering of marks in the built-in Markdown preview (highlighted anchors,
+  hidden raw syntax, hover bubble showing the thread) via a markdown-it plugin.
+
+### Changed
+
+- Default `comments.openView` to `"file"` so the Comments list surfaces for annotated
+  files (drag it to the secondary sidebar to keep it there — see the README).
+
 ## [0.1.0] - 2026-07-20
 
 ### Added

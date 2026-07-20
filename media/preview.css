@@ -1,0 +1,48 @@
+/* Styling for review marks in the built-in Markdown preview.
+   Uses VS Code's --vscode-* theme variables so it matches light/dark themes. */
+
+.mm-mark {
+  position: relative;
+}
+
+.mm-anchor {
+  background-color: var(--vscode-editor-wordHighlightBackground, rgba(255, 209, 102, 0.35));
+  border-radius: 2px;
+  padding: 0 1px;
+  cursor: help;
+}
+
+.mm-dot {
+  color: var(--vscode-editorWarning-foreground, #d7a300);
+  font-size: 0.6em;
+  margin-left: 1px;
+  vertical-align: super;
+  cursor: help;
+}
+
+.mm-point {
+  cursor: help;
+  opacity: 0.85;
+  font-size: 0.9em;
+}
+
+/* Hover bubble showing the thread. Pure CSS via the data-mm-tip attribute. */
+.mm-mark:hover::after {
+  content: attr(data-mm-tip);
+  position: absolute;
+  left: 0;
+  top: 1.6em;
+  z-index: 20;
+  max-width: 340px;
+  width: max-content;
+  white-space: pre-wrap;
+  background-color: var(--vscode-editorHoverWidget-background, #252526);
+  color: var(--vscode-editorHoverWidget-foreground, #cccccc);
+  border: 1px solid var(--vscode-editorHoverWidget-border, #454545);
+  border-radius: 4px;
+  padding: 6px 9px;
+  font-size: 0.85em;
+  line-height: 1.35;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
