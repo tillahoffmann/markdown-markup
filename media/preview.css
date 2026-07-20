@@ -3,25 +3,24 @@
 
 .mm-mark {
   position: relative;
+  cursor: help;
 }
 
 .mm-anchor {
   background-color: var(--vscode-editor-wordHighlightBackground, rgba(255, 209, 102, 0.35));
   border-radius: 2px;
   padding: 0 1px;
-  cursor: help;
 }
 
+/* Comment indicator: sits before the highlighted text, vertically centered. */
 .mm-dot {
   color: var(--vscode-editorWarning-foreground, #d7a300);
-  font-size: 0.6em;
-  margin-left: 1px;
-  vertical-align: super;
-  cursor: help;
+  font-size: 0.7em;
+  margin-right: 3px;
+  vertical-align: middle;
 }
 
 .mm-point {
-  cursor: help;
   opacity: 0.85;
   font-size: 0.9em;
 }
