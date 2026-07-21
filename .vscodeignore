@@ -12,3 +12,8 @@ tsconfig.json
 **/*.map
 **/*.ts
 IMPLEMENTATION.md
+CLAUDE.md
+.github/**
+media/icon.svg
+media/logo.svg
+*.vsix

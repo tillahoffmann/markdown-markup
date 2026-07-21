@@ -6,6 +6,10 @@
   "icon": "media/icon.png",
   "license": "MIT",
   "publisher": "local",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tillahoffmann/markdown-markup.git"
+  },
   "private": true,
   "engines": {
     "vscode": "^1.96.0"
