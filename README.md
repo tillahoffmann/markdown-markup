@@ -1,5 +1,7 @@
 # Markdown Markup
 
+[![CI](https://github.com/tillahoffmann/markdown-markup/actions/workflows/ci.yml/badge.svg)](https://github.com/tillahoffmann/markdown-markup/actions/workflows/ci.yml)
+
 Leave threaded comments on Markdown through VS Code's **native Comments UI** — the
 same polished gutter threads and Comments panel used by PR-review extensions — while
 the comments live **inline in the `.md` file** as [CriticMarkup](http://fletcher.github.io/MultiMarkdown-6/syntax/critic.html).
