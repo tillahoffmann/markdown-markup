@@ -54,6 +54,17 @@ theme-contributed and overridable:
 }
 ```
 
+## Comments in the secondary sidebar
+
+The threaded Comments list lives in the bottom panel by default (it's a core VS Code
+view, so an extension can't relocate it). To move it to the **secondary sidebar**,
+show it (`View → Appearance → Secondary Side Bar`, `Cmd/Ctrl+Alt+B`) and drag the
+`Comments` view tab into it — VS Code remembers the placement.
+
+The extension defaults `comments.openView` to `"never"` so the Comments view stays
+closed until you open it. Set it to `"file"` if you'd prefer it to reveal itself
+whenever the open file has comments.
+
 ## Markdown preview
 
 Marks render in VS Code's built-in preview (read-only): anchored spans are highlighted,
