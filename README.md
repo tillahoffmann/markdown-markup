@@ -69,8 +69,7 @@ whenever the open file has comments.
 
 Marks render in VS Code's built-in preview (read-only): anchored spans are highlighted,
 the raw syntax is hidden, and hovering a mark shows the thread with markdown-processed
-text. The preview is a sandboxed webview that can't write back to the file, so you
-author and resolve in the editor.
+text. Authoring and resolving happen in the editor.
 
 ## Development
 
