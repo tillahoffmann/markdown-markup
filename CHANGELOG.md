@@ -3,6 +3,21 @@
 All notable changes to the **Markdown Markup** extension are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.2.0] - 2026-07-21
+
+First public release, published to the [Open VSX registry](https://open-vsx.org/extension/tillahoffmann/markdown-markup).
+
+### Added
+
+- Extension icon: the Markdown mark with its arrow split into a down/up pair (mark·down, mark·up).
+
+### Changed
+
+- Markdown preview: anchored spans are marked with a colored **left-edge bar** (previously a
+  leading dot), so the marker never wraps onto its own line.
+- `Cmd/Ctrl+Alt+M` opens a **single-line input box** for the note, which reliably takes focus
+  (replacing the native multi-line editor that could open the wrong thread on a second comment).
+
 ## [0.1.18] - 2026-07-20
 
 Consolidated summary of everything since 0.1.0 (shipped across many small local builds).
