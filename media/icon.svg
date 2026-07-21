@@ -1,0 +1,11 @@
+<!-- Square (128x128) source for the raster extension icon (icon.png). The wide badge
+     is centered with a 4px side margin. White fill + near-black (#1f1e1b) outline and
+     mark, so the static PNG reads on both light and dark VS Code themes. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <g transform="translate(4 27.08) scale(0.5769)" fill="#1f1e1b">
+    <rect x="5" y="5" width="198" height="118" ry="10" fill="#ffffff" stroke="#1f1e1b" stroke-width="10"/>
+    <path transform="translate(-6.56 0)" d="M30 98V30h20l20 25 20-25h20v68H90V59L70 84 50 59v39z"/>
+    <path transform="translate(-8.12 0)" d="M155 98 L125 65 L145 65 L145 30 L155 30 Z"/>
+    <path transform="translate(-0.44 128) scale(1 -1)" d="M155 30 L165 30 L165 65 L185 65 L155 98 Z"/>
+  </g>
+</svg>

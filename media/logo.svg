@@ -1,0 +1,10 @@
+<!-- Markdown Markup logo. Built from the official Markdown mark (the "M" and its
+     down arrow), with the arrow cut at its centerline and the right half flipped up:
+     mark·down + mark·up. Whitespace split 28/28/16/28. Uses currentColor so it adapts
+     when embedded inline; see icon.svg / icon.png for the raster extension icon. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="208" height="128" viewBox="0 0 208 128" fill="currentColor">
+  <rect x="5" y="5" width="198" height="118" ry="10" fill="none" stroke="currentColor" stroke-width="10"/>
+  <path transform="translate(-6.56 0)" d="M30 98V30h20l20 25 20-25h20v68H90V59L70 84 50 59v39z"/>
+  <path transform="translate(-8.12 0)" d="M155 98 L125 65 L145 65 L145 30 L155 30 Z"/>
+  <path transform="translate(-0.44 128) scale(1 -1)" d="M155 30 L165 30 L165 65 L185 65 L155 98 Z"/>
+</svg>
