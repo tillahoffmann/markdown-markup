@@ -12,6 +12,11 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    # Publish to whichever registries have a token configured; a missing token
+    # skips that step rather than failing the job.
+    env:
+      VSCE_PAT: ${{ secrets.VSCE_PAT }}
+      OVSX_PAT: ${{ secrets.OVSX_PAT }}
     steps:
       - uses: actions/checkout@v4
 
@@ -45,16 +50,15 @@ jobs:
       - name: Package VSIX
         run: npx vsce package
 
-      - name: Publish to the VS Code Marketplace
-        run: npx vsce publish --packagePath *.vsix
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+      # Open VSX (Cursor, VSCodium, Windsurf, Gitpod, ...). Runs when OVSX_PAT is set.
+      - name: Publish to Open VSX
+        if: ${{ env.OVSX_PAT != '' }}
+        run: npx ovsx publish *.vsix -p "$OVSX_PAT"
 
-      # Optional: also publish to Open VSX (VSCodium, Cursor, Gitpod, ...).
-      # Create a token at https://open-vsx.org, add it as the OVSX_PAT repo secret,
-      # then uncomment these two lines:
-      # - name: Publish to Open VSX
-      #   run: npx ovsx publish *.vsix -p "${{ secrets.OVSX_PAT }}"
+      # VS Code Marketplace. Dormant until a VSCE_PAT secret is added; skipped otherwise.
+      - name: Publish to the VS Code Marketplace
+        if: ${{ env.VSCE_PAT != '' }}
+        run: npx vsce publish --packagePath *.vsix
 
       - name: Create GitHub Release with the VSIX
         env:
